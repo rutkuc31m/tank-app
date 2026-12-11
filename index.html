@@ -394,7 +394,7 @@
     .rechner-sub { font-family: var(--mono); font-size: .68rem; color: var(--ink2); margin-top: 1px; }
 
     /* ── LOCATION ────────────────────────────────────── */
-    .loc-row { display: flex; gap: 8px; position: relative; }
+    .loc-row { display: flex; flex-wrap: wrap; gap: 8px; position: relative; }
     .loc-inp {
       flex: 1; padding: 10px 12px;
       background: var(--bg2); border: 1px solid var(--line); border-radius: 10px;
@@ -416,10 +416,9 @@
     .loc-gps.active svg { animation: pulse-gps 2s ease-in-out infinite; }
     @keyframes pulse-gps { 0%,100% { transform: scale(1); } 50% { transform: scale(1.15); } }
     .loc-results {
-      position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+      flex: 0 0 100%;
       background: var(--surface2); border: 1px solid var(--line2); border-radius: 10px;
-      overflow: hidden; z-index: 100;
-      box-shadow: 0 12px 32px rgba(0,0,0,.6);
+      max-height: 280px; overflow-y: auto; overscroll-behavior: contain;
     }
     .loc-results:empty { display: none; }
     .loc-result {
