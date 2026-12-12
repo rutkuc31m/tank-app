@@ -87,9 +87,6 @@ input[type=range]{margin:12px 0;width:100%;height:6px;accent-color:var(--hot);di
 .presets{gap:7px}.presets button,.tabs button{padding:8px 11px;background:#ffffff08;border:1px solid #ffffff20;border-radius:6px;white-space:nowrap;font-size:14px}
 .presets button{flex:1}
 .presets .on,.tabs .on{background:#ff62351c;color:#ff9068;border-color:#ff663c}
-.track{gap:8px;font-size:11px}
-.track>div{flex:1;background:#353f49;height:12px;mask:repeating-linear-gradient(90deg,black 0 3%,transparent 3% 4%)}
-#fill{height:100%;background:linear-gradient(90deg,#ff552c,#ffb055)}
 #comparison{margin-top:12px;line-height:1.35;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 #difference{display:block;color:var(--mint);font-size:clamp(16px,1.3vw,20px);font-weight:700;letter-spacing:-.03em}
 #best{width:100%;margin-top:8px;padding:10px 8px;gap:6px;background:#f4f4f2;font-size:14px}
@@ -218,7 +215,7 @@ footer a{text-decoration:underline;text-underline-offset:3px}
 #saving:empty{display:none}
 @media(max-width:760px){.pg-row{gap:6px;grid-template-columns:3.6em minmax(0,1fr) 4.8em}.pg-delta{font-size:11px}.reload{font-size:0;gap:0}.reload{position:relative}.reload:after{content:"↻";position:absolute;inset:0;display:grid;place-items:center;font-size:15px}.reload i{width:27px;height:27px}.station-line .row{padding-right:4px}.badge{width:19px}.station-line .row b{font-size:17px}.map{min-width:32px}#setup form .action{padding:10px}}
 @media(max-width:380px){#setup .location{flex-wrap:wrap}#setup details{flex-basis:100%}}
-</style><link rel="stylesheet" href="./night.css"></head>
+</style><link rel="stylesheet" href="./night.css?v=road1"></head>
 <body><div id="ptr"><span id="ptr-text">Ziehen</span></div><main>
 <header><div class="logo"><i></i>TANK<span>Mokka 2025</span></div>
 <div class="controls">
@@ -294,18 +291,28 @@ footer a{text-decoration:underline;text-underline-offset:3px}
 <div id="info" aria-live="polite"></div>
 <div class="switch"><button aria-label="Vorige Station" onclick="selectStation(current-1)">←</button><span id="stage"></span><button aria-label="Nächste Station" onclick="selectStation(current+1)">→</button></div>
 <div class="caption" id="caption">Mokka 2025 &nbsp; / &nbsp; 01</div></section>
-<div id="saving"></div><section><div class="panorama"><canvas id="night" height="104" aria-hidden="true"></canvas><i class="meteor" aria-hidden="true"></i></div><div class="title"><h2>Stationen</h2><div class="tabs" id="tabs"></div></div><div class="rows" id="rows"></div></section>
+<div id="saving"></div><section><div class="title"><h2>Stationen</h2><div class="tabs" id="tabs"></div></div><div class="rows" id="rows"></div></section>
 <section id="calc">
-<div><span class="tiny">Reichweite · <b>Opel Mokka</b></span><strong id="km"></strong><p class="sub" id="liters"></p></div>
+<div class="range">
+ <div class="dial">
+  <svg viewBox="0 0 200 116" aria-hidden="true">
+   <path d="M12 102 A88 88 0 0 1 188 102" pathLength="100" stroke="#39434b"/>
+   <path id="arc" d="M12 102 A88 88 0 0 1 188 102" pathLength="100" stroke="var(--hot)" stroke-dasharray="0 100"/>
+   <path d="M22 102 A78 78 0 0 1 178 102" pathLength="100" stroke="#aab4bb" stroke-width="4" stroke-dasharray=".45 4.55"/>
+  </svg>
+  <span class="tiny">Reichweite</span><strong id="km"></strong>
+ </div>
+ <p class="sub" id="liters"></p>
+</div>
 <div class="slider"><div class="amount"><span class="tiny">Tankbudget</span><output id="cash"></output></div><input id="amount" type="range" min="5" max="100" step="1" value="40" aria-label="Betrag" oninput="budget(+this.value)">
 <div class="presets"><button data-val="20">20 €</button><button data-val="40">40 €</button><button data-val="60">60 €</button><button data-val="0">Volltank</button></div></div>
-<div><div class="track">E<div><div id="fill"></div></div>F <span id="level"></span></div>
+<div><div class="tank-level">Opel Mokka <span id="level" title="Anteil der Tankfüllung am 44-Liter-Tank"></span></div>
 <div id="comparison" aria-live="polite"><strong id="difference"></strong><span id="basis"></span></div>
 <button id="best" class="action" onclick="selectStation(0,true)" hidden>Zum Bestpreis →</button></div>
 </section>
 <section id="spread"></section>
 <footer><a href="./klassik.html">Klassik · LED & Tankanzeige</a><a href="https://creativecommons.tankerkoenig.de/" target="_blank" rel="noopener">Tankerkönig</a><a href="https://open-meteo.com/" target="_blank" rel="noopener">Wetter · Open-Meteo</a></footer></main>
-<script src="./night.js"></script><script>
+<script>
 const LS = { key:'t_key', radius:'t_radius', cache:'t_cache', gps:'t_gps', loc:'t_loc' };
 const FALLBACK = { lat: 52.3759, lng: 9.7320, city: 'Hannover' };
 const RADII    = [3, 5, 10];
@@ -596,9 +603,9 @@ function shower(dt){
 function gauge(litres){
  const pct=litres/CAR.tank*100;
  $('km').textContent=Math.round(litres/CAR.consumption*100)+' km';
- $('liters').textContent=de(litres,1)+' L E10 · '+de(CAR.consumption,1)+' L/100 km · Volltank '+de(CAR.tank*list[current].e10,2)+' €';
+ $('liters').textContent=de(litres,1)+'\u00a0L E10 · '+de(CAR.consumption,1)+'\u00a0L/100\u00a0km\nVolltank '+de(CAR.tank*list[current].e10,2)+' €';
  $('level').textContent=Math.round(pct)+'%';
- $('fill').style.width=pct+'%';
+ $('arc').setAttribute('stroke-dasharray',pct+' 100');
 
  // Compare the same volume at both stations. Round the difference only once.
  const cheapest=list[0], price=list[current].e10;
@@ -612,13 +619,10 @@ function stopTrip(){
  clearTimeout(tripTimer);world.classList.remove('driving');$('caption').textContent='Mokka 2025 / 01';
  if(engine)engine.stop()
 }
-new ResizeObserver(()=>window.drawNight?.(list[current]?.e10)).observe($("night"));
 function drive(){
- window.drawNight?.(list[current]?.e10);
  stopTrip();
  const next=list[current];
  if(next&&parked&&parked.id!==next.id&&!reduce.matches){
-  document.querySelector(".meteor").animate?.([{transform:"translate(0,0)",opacity:0},{opacity:1,offset:.35},{transform:"translate(-160px,48px)",opacity:0}],{duration:1000,easing:"ease-out"});
   world.classList.add('driving');$('caption').textContent='Unterwegs / 02';rev();
   tripTimer=setTimeout(stopTrip,2250)
  }
@@ -685,16 +689,6 @@ function focusRow(i) {
 }
 
 
-function pumpIcon(station,valid){
- const brand=(station.brand||station.name||'').toLowerCase();
- const palette={aral:'#62b5ff',shell:'#ffce47',jet:'#ffb938',star:'#69ddff',esso:'#ff6066',total:'#ff805e',avia:'#ff696f',hem:'#99df77',westfalen:'#f4ab55'};
- const color=valid?(Object.entries(palette).find(([key])=>brand.includes(key))?.[1]||'#b9a2ff'):'#888fa2';
- return `<svg class="pump" viewBox="0 0 16 18" aria-hidden="true" shape-rendering="crispEdges" style="--paint:${color}">
- <path fill="#626689" d="M10 8h3v6h1V6h-1V4h-1V2h2v2h2v11h-1v1h-3v-1h-1V9h-1z"/>
- <path fill="currentColor" d="M1 2h1V1h8v1h1v14H1z"/><path fill="#191d39" d="M2 3h8v5H2zM0 16h12v2H0z"/>
- <path fill="#cdfdfa" d="M3 4h6v2H3z"/><path fill="#fff" d="M2 1h8v1H2zM1 9h10v1H1z"/>
- <path fill="#131634" opacity=".35" d="M8 10h3v6H8zM1 15h7v1H1z"/></svg>`;
-}
 function stationRow(s,i){
  const valid=s.isOpen&&num(s.e10);
  const previous=st.prevPrices[s.id], delta=valid&&previous?Math.round((s.e10-previous)*1000)/10:0;
@@ -705,7 +699,7 @@ function stationRow(s,i){
  const route=Number.isFinite(s.lat)&&Number.isFinite(s.lng);
  return `<div class="station-line${valid?'':' closed'}" id="row-${i}">
  <button class="row" ${valid?`onclick="selectStation(${i},true)"`:'disabled'}>
- ${pumpIcon(s,valid)}<strong>${escapeHtml(s.name||s.brand||'Tankstelle')}<small>${de(s.dist,1)} km · ${escapeHtml(address)}</small></strong>
+ <span class="distance">${de(s.dist,1)}<small>km</small></span><strong>${escapeHtml(s.name||s.brand||'Tankstelle')}<small>${escapeHtml(address)}</small></strong>
  <b>${num(s.e10)?de(s.e10,3):'–'}<small class="${delta>0?'up':valid&&(delta<0||!diff)?'down':''}">${label}</small></b>
  <span class="costbar" style="--percent:${fraction};--color:${priceColor(Math.min(1,fraction))}"></span></button>
  ${route?`<a class="map" href="${mapsUrl(s)}" target="_blank" rel="noopener" aria-label="Route zu ${escapeHtml(s.name||s.brand)}"><svg viewBox="0 0 24 24"><path d="M3 11 21 3l-8 18-2-8Z"/></svg></a>`:''}</div>`
@@ -780,6 +774,7 @@ function budget(n,save=true){
  $('cash').textContent=de(cost,Number.isInteger(cost)?0:2)+' €';
  gauge(cost/p);
  $('amount').max=Math.ceil(limit);$('amount').value=Math.round(cost);
+ $('amount').style.setProperty('--progress',100*($('amount').value-5)/($('amount').max-5)+'%');
 
  document.querySelectorAll('[data-val]').forEach(b=>b.classList.toggle('on',+b.dataset.val===(cost===limit?0:cost)));
 }
