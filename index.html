@@ -53,13 +53,31 @@ h1{font-size:clamp(24px,2.4vw,36px);line-height:1.13;letter-spacing:-.045em;over
 .pick .sub{color:#c6cfd4}
 .action{display:inline-flex;justify-content:center;align-items:center;gap:14px;padding:13px 20px;font-weight:700;font-size:15px;border-radius:7px;background:var(--hot);color:#130e0b}
 .action:hover{background:#ff825f}
-.pick .action{margin-top:23px}
+#saving:empty + section{margin-top:24px}
+.route{
+ display:inline-flex;align-items:center;gap:12px;margin-top:22px;padding:6px 17px 6px 7px;
+ position:relative;overflow:hidden;border-radius:26px 9px 26px 26px;
+ background:linear-gradient(112deg,#ffa269,#ff703e 48%,#ff5227);
+ box-shadow:inset 0 1px 1px #ffdbaf,inset 0 -2px 2px #bc361e,0 5px 22px #fc481b38;
+ color:#170f0b;font:italic 800 16px 'Segoe UI',Arial,sans-serif;letter-spacing:-.02em;
+ transition:transform .2s,box-shadow .2s
+}
+.route svg{width:36px;height:36px;padding:7px;border-radius:50%;background:#15191e;fill:#fff;
+ box-shadow:inset 0 2px 4px #0009,0 1px 1px #ffd5a7;transition:transform .3s}
+.route::after{content:'';width:17px;height:15px;transform:skew(-27deg);
+ background:linear-gradient(90deg,#27100744 20%,transparent 20% 36%,#27100799 36% 60%,transparent 60% 76%,#271007 76%)}
+.route::before{content:'';position:absolute;inset:0 auto 0 -45%;width:35%;
+ background:linear-gradient(90deg,transparent,#fff6,transparent);transform:skew(-25deg);pointer-events:none}
+.route:is(:hover,:focus-visible){transform:translateY(-2px);box-shadow:inset 0 1px 1px #ffdfbb,0 6px 24px #ff572555}
+.route:is(:hover,:focus-visible)::before{left:115%;transition:left .65s}
+.route:is(:hover,:focus-visible) svg{transform:rotate(-25deg)}
+.route:active{transform:scale(.97)}
 .switch{position:absolute;bottom:5%;left:4%;gap:12px}
 .switch button{border:1px solid #ffffff66;background:#0a111870;border-radius:50%;width:40px;height:40px;font:22px Arial}
 .switch button:hover{border-color:white;background:#ffffff25}
 #stage{min-width:60px;text-align:center}
 .caption{position:absolute;bottom:6%;right:3.5%;color:#e1e4e6;font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase}
-#calc{display:grid;grid-template-columns:1fr 1.12fr .66fr;gap:4%;align-items:center;padding:24px 3.5%;margin:12px 0 32px;background:linear-gradient(110deg,#1d2329,#11161b);border-radius:14px;border:1px solid #2e3439}
+#calc{display:grid;grid-template-columns:1fr 1.12fr .66fr;gap:4%;align-items:center;padding:24px 3.5%;margin:24px 0 32px;background:linear-gradient(110deg,#1d2329,#11161b);border-radius:14px;border:1px solid #2e3439}
 #calc[hidden]{display:none}
 .tiny{color:var(--muted)}
 #km{display:block;font:600 clamp(32px,3vw,44px) Arial;letter-spacing:-.05em;margin:5px 0}
@@ -110,13 +128,15 @@ details,form{padding:14px 0}input:not([type=range]){padding:12px;min-width:0;fle
  .price{grid-column:2;grid-row:2/4;font-size:clamp(43px,11vw,65px);margin:0}
  .price small{font-size:11px;margin-left:5px}.pick h1{font-size:23px;margin-top:3px}.pick .sub{font-size:13px;margin-top:0}
  .switch{left:auto;right:16px;bottom:15px;gap:6px}.switch button{width:34px;height:34px;font-size:19px}
- .pick .action{margin-top:12px;justify-self:start;padding:11px 13px;font-size:13px;grid-column:1/-1}
+ .route{margin-top:12px;justify-self:start;grid-column:1/-1;gap:8px;padding:6px 13px 6px 6px;font-size:14px}
+ .route svg{width:32px;height:32px}
  #calc{grid-template-columns:1fr 1fr;gap:16px;padding:17px 15px;margin-bottom:24px}
  .slider{grid-area:2/1/3/3;border-top:1px solid var(--edge);padding-top:12px}
  .amount{justify-content:space-between}.tiny{font-size:11px}
  #liters{font-size:11px}#km{font-size:29px}#best{font-size:13px}#comparison{font-size:12px}
  .rows{grid-template-columns:1fr}.row{padding:13px 9px;gap:8px}.row b{font-size:19px}.title{padding-bottom:10px}h2{font-size:22px}.tabs button{font-size:12px;padding:7px}
 }
+@media(max-width:389px){.route::after{display:none}.route{font-size:13px}}
 @media(max-width:370px){.logo i{display:none}.switch{right:10px}.switch button{width:30px;height:30px}#stage{min-width:48px}.price{font-size:37px}.pick h1{font-size:20px}#info{padding-inline:11px}.track{font-size:10px}}
 @media(max-width:760px){#calc .tiny{font-size:10px;letter-spacing:.03em}#calc .tiny b{white-space:nowrap}#liters{line-height:1.55}.amount{align-items:center}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -274,7 +294,8 @@ footer a{text-decoration:underline;text-underline-offset:3px}
 <div id="info" aria-live="polite"></div>
 <div class="switch"><button aria-label="Vorige Station" onclick="selectStation(current-1)">←</button><span id="stage"></span><button aria-label="Nächste Station" onclick="selectStation(current+1)">→</button></div>
 <div class="caption" id="caption">Mokka 2025 &nbsp; / &nbsp; 01</div></section>
-<div id="saving"></div><section id="calc">
+<div id="saving"></div><section><div class="title"><h2>Stationen</h2><div class="tabs" id="tabs"></div></div><div class="rows" id="rows"></div></section>
+<section id="calc">
 <div><span class="tiny">Reichweite · <b>Opel Mokka</b></span><strong id="km"></strong><p class="sub" id="liters"></p></div>
 <div class="slider"><div class="amount"><span class="tiny">Tankbudget</span><output id="cash"></output></div><input id="amount" type="range" min="5" max="100" step="1" value="40" aria-label="Betrag" oninput="budget(+this.value)">
 <div class="presets"><button data-val="20">20 €</button><button data-val="40">40 €</button><button data-val="60">60 €</button><button data-val="0">Volltank</button></div></div>
@@ -282,7 +303,7 @@ footer a{text-decoration:underline;text-underline-offset:3px}
 <div id="comparison" aria-live="polite"><strong id="difference"></strong><span id="basis"></span></div>
 <button id="best" class="action" onclick="selectStation(0,true)" hidden>Zum Bestpreis →</button></div>
 </section>
-<section><div class="title"><h2>Stationen</h2><div class="tabs" id="tabs"></div></div><div class="rows" id="rows"></div></section><section id="spread"></section>
+<section id="spread"></section>
 <footer><a href="./klassik.html">Klassik · LED & Tankanzeige</a><a href="https://creativecommons.tankerkoenig.de/" target="_blank" rel="noopener">Tankerkönig</a><a href="https://open-meteo.com/" target="_blank" rel="noopener">Wetter · Open-Meteo</a></footer></main>
 <script>
 const LS = { key:'t_key', radius:'t_radius', cache:'t_cache', gps:'t_gps', loc:'t_loc' };
@@ -726,7 +747,7 @@ function selectStation(i,scroll=false){
  $('info').innerHTML=`<div class="pick"><div class="rank">Super E10 · ${delta?'+'+de(delta,1)+' ct/L':'Bestpreis'}</div>
  <div class="price">${p.slice(0,-1)}<sup>${p.slice(-1)}</sup><small>€/L</small></div>
  <h1>${escapeHtml(s.brand||s.name)}</h1><p class="sub">${escapeHtml([s.street,s.houseNumber,s.place].filter(Boolean).join(' '))} · ${de(s.dist,1)} km</p>
- <a class="action" href="${mapsUrl(s)}" target="_blank" rel="noopener">Route starten ↗</a></div>`;
+ <a class="route" href="${mapsUrl(s)}" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21.8 2.2 14 22l-3.1-8.9L2 10Z"/></svg>Route starten</a></div>`;
  document.querySelectorAll('.row').forEach((el,j)=>el.setAttribute('aria-pressed',j===current));
  if(scroll)world.scrollIntoView({block:'nearest'});
  budget(st.euros,false)
