@@ -21,22 +21,22 @@ header,.title,.amount,.foot{justify-content:space-between}
 header{height:78px}
 .logo{font:italic 1000 27px Arial;letter-spacing:-.06em;gap:9px}
 .logo i{width:38px;height:19px;transform:skew(-29deg);background:linear-gradient(90deg,#ff4624 0 15%,transparent 15% 23%,#ff633a 23% 46%,transparent 46% 54%,#ff8853 54%)}
-.logo span,.tiny,.rank,.tag,.switch,.track,.badge{font:700 12px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.logo span,.tiny,.rank,.switch,.track,.badge{font:700 12px var(--mono);letter-spacing:.1em;text-transform:uppercase}
 .logo span{font-size:11px;border-left:1px solid #596069;padding-left:13px;margin-left:4px;color:#b9c0c6}
 nav,.controls{font-size:14px;font-weight:600}.controls{margin-left:auto;margin-right:22px;border-right:1px solid var(--edge);padding-right:22px}
 .controls button{display:flex;gap:6px;align-items:center;color:#a7b3bd;min-height:38px}
 .controls button[aria-pressed=true]{color:white}
 .controls svg{width:19px;height:19px}
-.tag{color:#ff896b}nav a,.key{border:1px solid #46515c;padding:7px 12px;border-radius:6px}
+.key{border:1px solid #46515c;padding:7px 12px;border-radius:6px}
 #world{width:100%;position:relative;overflow:hidden;border-radius:15px;isolation:isolate;background:#090e13;min-height:435px;aspect-ratio:2.28;display:flex;align-items:center}
 .scene,.scene img,.scene:after,#rain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .scene{z-index:-1;overflow:hidden}
 .scene{container-type:size;--x:61%;--y:52%}
-.shot,.scene .fuel{position:absolute;inset:0;opacity:0;transition:opacity .55s}
+.shot{position:absolute;inset:0;opacity:0;transition:opacity .55s}
 .shot:first-child{opacity:1}
-.shot img,.scene .fuel{object-fit:cover;object-position:var(--x) var(--y)}
+.shot img{object-fit:cover;object-position:var(--x) var(--y)}
 .plate{position:absolute;left:var(--x);top:var(--y);transform:translate(calc(-1 * var(--x)),calc(-1 * var(--y)));width:max(100cqw,calc(100cqh * 1672 / 941));height:auto;fill:#101013;opacity:.94}
-.driving .drive,.fueling .fuel{opacity:1}
+.driving .drive{opacity:1}
 .scene:after{content:'';background:linear-gradient(90deg,#04090dfa 0%,#060b11b3 20%,transparent 50%),linear-gradient(0deg,#070d13ab,transparent 28%)}
 #rain{opacity:.58}
 #info{width:39%;padding:4% 0 7% 4%;position:relative}
@@ -58,9 +58,6 @@ h1{font-size:clamp(24px,2.4vw,36px);line-height:1.13;letter-spacing:-.045em;over
 .switch button{border:1px solid #ffffff66;background:#0a111870;border-radius:50%;width:40px;height:40px;font:22px Arial}
 .switch button:hover{border-color:white;background:#ffffff25}
 #stage{min-width:60px;text-align:center}
-#meter{display:none}.fueling #meter{display:block}.fueling .pick{display:none}
-#volume{font:700 clamp(42px,5vw,72px) Arial;letter-spacing:-.06em}
-#sum{font:500 24px var(--mono);margin-top:8px}
 .caption{position:absolute;bottom:6%;right:3.5%;color:#e1e4e6;font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase}
 #calc{display:grid;grid-template-columns:1fr 1.12fr .66fr;gap:4%;align-items:center;padding:24px 3.5%;margin:12px 0 32px;background:linear-gradient(110deg,#1d2329,#11161b);border-radius:14px;border:1px solid #2e3439}
 #calc[hidden]{display:none}
@@ -75,8 +72,12 @@ input[type=range]{margin:12px 0;width:100%;height:6px;accent-color:var(--hot);di
 .track{gap:8px;font-size:11px}
 .track>div{flex:1;background:#353f49;height:12px;mask:repeating-linear-gradient(90deg,black 0 3%,transparent 3% 4%)}
 #fill{height:100%;background:linear-gradient(90deg,#ff552c,#ffb055)}
-#refuel{margin-top:16px;width:100%;background:#f4f4f2}
-#refuel svg{width:18px;height:18px}
+#comparison{margin-top:12px;line-height:1.35;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+#difference{display:block;color:var(--mint);font-size:clamp(16px,1.3vw,20px);font-weight:700;letter-spacing:-.03em}
+#best{width:100%;margin-top:8px;padding:10px 8px;gap:6px;background:#f4f4f2;font-size:14px}
+#best:hover{background:#ff986e}
+#best[hidden]{display:none}
+#calc>div{min-width:0}
 .title{padding:0 4px 16px}
 h2{font-size:26px;letter-spacing:-.05em}
 .tabs{display:flex;gap:6px}
@@ -99,7 +100,7 @@ details,form{padding:14px 0}input:not([type=range]){padding:12px;min-width:0;fle
 @media(max-width:760px){
  main{width:100%;padding:0 12px 25px}header{height:62px}.logo{font-size:21px;gap:6px}.logo i{width:25px;height:15px}.logo span,.controls span,.caption{display:none}
  nav,.controls{gap:10px;font-size:12px}.controls{margin-right:10px;padding-right:10px}.controls button{width:24px;justify-content:center}
- .tag{font-size:10px}nav a{padding:6px}
+
  #world{display:block;min-height:0;aspect-ratio:auto;background:#11171d}
  .scene{position:relative;aspect-ratio:1.5;height:auto}.scene{--x:73%;--y:50%}
  .scene:after{background:linear-gradient(0deg,#11171d,transparent 22%)}
@@ -110,14 +111,13 @@ details,form{padding:14px 0}input:not([type=range]){padding:12px;min-width:0;fle
  .price small{font-size:11px;margin-left:5px}.pick h1{font-size:23px;margin-top:3px}.pick .sub{font-size:13px;margin-top:0}
  .switch{left:auto;right:16px;bottom:15px;gap:6px}.switch button{width:34px;height:34px;font-size:19px}
  .pick .action{margin-top:12px;justify-self:start;padding:11px 13px;font-size:13px;grid-column:1/-1}
- #meter{min-height:132px;padding-top:10px}
  #calc{grid-template-columns:1fr 1fr;gap:16px;padding:17px 15px;margin-bottom:24px}
  .slider{grid-area:2/1/3/3;border-top:1px solid var(--edge);padding-top:12px}
  .amount{justify-content:space-between}.tiny{font-size:11px}
- #liters{font-size:11px}#km{font-size:29px}#refuel{padding:11px 7px;gap:6px;font-size:14px}
+ #liters{font-size:11px}#km{font-size:29px}#best{font-size:13px}#comparison{font-size:12px}
  .rows{grid-template-columns:1fr}.row{padding:13px 9px;gap:8px}.row b{font-size:19px}.title{padding-bottom:10px}h2{font-size:22px}.tabs button{font-size:12px;padding:7px}
 }
-@media(max-width:370px){.logo i,.tag{display:none}.switch{right:10px}.switch button{width:30px;height:30px}#stage{min-width:48px}.price{font-size:37px}.pick h1{font-size:20px}#info{padding-inline:11px}.track{font-size:10px}}
+@media(max-width:370px){.logo i{display:none}.switch{right:10px}.switch button{width:30px;height:30px}#stage{min-width:48px}.price{font-size:37px}.pick h1{font-size:20px}#info{padding-inline:11px}.track{font-size:10px}}
 @media(max-width:760px){#calc .tiny{font-size:10px;letter-spacing:.03em}#calc .tiny b{white-space:nowrap}#liters{line-height:1.55}.amount{align-items:center}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #weather{display:inline-flex;align-items:center;color:#e3eaf1;font-size:13px;white-space:nowrap;gap:4px}
@@ -269,7 +269,6 @@ footer a{text-decoration:underline;text-underline-offset:3px}
       <use href="#registration" filter="url(#lens)" transform="matrix(.307 .010 0 .389 560 532)"/>
     </svg>
   </div>
-  <div class="shot fuel"><img src="mokka-2025/fuel.webp" alt=""><img class="sunlit" data-day="mokka-2025/fuel-day.webp" alt=""></div>
   <canvas id="rain" aria-hidden="true"></canvas>
 </div>
 <div id="info" aria-live="polite"></div>
@@ -280,12 +279,12 @@ footer a{text-decoration:underline;text-underline-offset:3px}
 <div class="slider"><div class="amount"><span class="tiny">Tankbudget</span><output id="cash"></output></div><input id="amount" type="range" min="5" max="100" step="1" value="40" aria-label="Betrag" oninput="budget(+this.value)">
 <div class="presets"><button data-val="20">20 €</button><button data-val="40">40 €</button><button data-val="60">60 €</button><button data-val="0">Volltank</button></div></div>
 <div><div class="track">E<div><div id="fill"></div></div>F <span id="level"></span></div>
-<button id="refuel" class="action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 21V4q0-2 2-2h8v19M1 21h14M3 10h10m0 3h2q2 0 2 2v2a2 2 0 004 0V8l-4-4M18 6v3h3"/></svg><span>Tanken</span></button></div>
+<div id="comparison" aria-live="polite"><strong id="difference"></strong><span id="basis"></span></div>
+<button id="best" class="action" onclick="selectStation(0,true)" hidden>Zum Bestpreis →</button></div>
 </section>
 <section><div class="title"><h2>Stationen</h2><div class="tabs" id="tabs"></div></div><div class="rows" id="rows"></div></section><section id="spread"></section>
 <footer><a href="./klassik.html">Klassik · LED & Tankanzeige</a><a href="https://creativecommons.tankerkoenig.de/" target="_blank" rel="noopener">Tankerkönig</a><a href="https://open-meteo.com/" target="_blank" rel="noopener">Wetter · Open-Meteo</a></footer></main>
 <script>
-const demo = new URLSearchParams(location.search).has('demo');
 const LS = { key:'t_key', radius:'t_radius', cache:'t_cache', gps:'t_gps', loc:'t_loc' };
 const FALLBACK = { lat: 52.3759, lng: 9.7320, city: 'Hannover' };
 const RADII    = [3, 5, 10];
@@ -295,7 +294,7 @@ const REFRESH_MS = 5 * 60 * 1000;
 
 /* ── Helpers ─────────────────────────────────────── */
 function lsGet(k, d='')   { try { return localStorage.getItem(k) ?? d; } catch { return d; } }
-function lsSet(k, v)      { if (demo) return; try { localStorage.setItem(k, String(v)); } catch {} }
+function lsSet(k, v)      { try { localStorage.setItem(k, String(v)); } catch {} }
 function lsJson(k, d)     { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
 function lsJsonSet(k, v)  { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 
@@ -310,9 +309,9 @@ function ago(d) {
   if (m < 60) return `vor ${m} Min aktualisiert`;
   return `um ${d.toLocaleTimeString('de-DE', { hour:'2-digit', minute:'2-digit' })} aktualisiert`;
 }
-const cached = demo ? null : lsJson(LS.cache, null);
+const cached = lsJson(LS.cache, null);
 let st = {
-  key:        demo ? '' : lsGet(LS.key),
+  key:        lsGet(LS.key),
   radius:     parseInt(lsGet(LS.radius, '10')) || 10,
   useGps:     lsGet(LS.gps) === '1',
   gpsPos:     null,
@@ -321,7 +320,7 @@ let st = {
   stations:   cached?.stations || [],
   updated:    cached?.ts ? new Date(cached.ts) : null,
   prevPrices: {},
-  euros:      demo ? 40 : parseInt(lsGet('t_euros', '20')) || 20,
+  euros:      parseInt(lsGet('t_euros', '20')) || 20,
   loading:    false,
   error:      null,
   shownLed:   null,   // last price string shown on the pylon (for the rolling digits)
@@ -329,7 +328,7 @@ let st = {
 
 /* ── Sort + Cheapest ─────────────────────────────── */
 function sortedStations() {
-  return st.stations.filter(s => !demo || s.dist <= st.radius).sort((a, b) => {
+  return [...st.stations].sort((a, b) => {
     const priority = s => !s.isOpen ? 2 : num(s[FUEL]) ? 0 : 1;
     if (priority(a) !== priority(b)) return priority(a) - priority(b);
     const pa = num(a[FUEL]) || 9999, pb = num(b[FUEL]) || 9999;
@@ -366,7 +365,6 @@ function toggleGps() { st.useGps = !st.useGps; st.gpsPos = null; lsSet(LS.gps, s
 /* ── Load ────────────────────────────────────────── */
 let loadVersion=0;
 async function load() {
-  if (demo) { render(); return; }
   if (!st.key) return;
   const version=++loadVersion;
   st.lastRequest=Date.now();
@@ -436,7 +434,7 @@ const tau=Math.PI*2;
 function randomSource(seed){
  return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 }
-let audio=null,sound=false,engine=null,tick=-1;
+let audio=null,sound=false,engine=null;
 function note(freq,dur,volume,type='sine'){
  if(!sound)return;
  const t=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();
@@ -464,7 +462,7 @@ $('sound').onclick=()=>{
  $('sound').setAttribute('aria-pressed','true');note(660,.14,.045)
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)mute()});
-let targetLitres=0,progress=1,fillStart=0,tripTimer,parked=null;
+let tripTimer,parked=null;
 const world=$('world'),rain=$('rain'),ctx=rain.getContext('2d');
 const random=randomSource(562);
 let last=0;
@@ -536,7 +534,7 @@ async function weatherFor(pos,place){
 }
 function refreshWeather(){
  if(document.hidden)return;
- if(!demo&&st.key&&!st.loading&&st.updated&&Date.now()-st.updated.getTime()>=REFRESH_MS&&document.visibilityState==="visible"&&Date.now()-(st.lastRequest||0)>=REFRESH_MS){load();return}
+ if(st.key&&!st.loading&&st.updated&&Date.now()-st.updated.getTime()>=REFRESH_MS&&document.visibilityState==="visible"&&Date.now()-(st.lastRequest||0)>=REFRESH_MS){load();return}
  if(!locationKey)return;
  const [lat,lng]=locationKey.split(',');
  weatherFor({lat,lng},weatherPlace)
@@ -566,28 +564,27 @@ function shower(dt){
   }
  }
 }
-function gauge(){
- $('km').textContent=Math.round(targetLitres*progress/CAR.consumption*100)+' km';
- $('liters').textContent=de(targetLitres*progress,1)+' L E10 · 7,0 L/100 km';
- if(list.length)$('liters').textContent+=' · Volltank '+de(CAR.tank*list[current].e10,2)+' €';
- const pct=targetLitres*progress/CAR.tank*100;
- $('level').textContent=Math.round(pct)+'%';$('fill').style.width=pct+'%';
- $('refuel').querySelector('span').textContent=fillStart?'Stopp':'Tanken';
- if(fillStart&&$('volume')){
-  $('volume').textContent=de(targetLitres*progress,2)+' L';
-  $('sum').textContent=de(targetLitres*progress*list[current].e10,2)+' €'
- }
-}
-function stopFill(){
- fillStart=0;progress=1;world.classList.remove('fueling');gauge();
- if(!world.classList.contains('driving'))$('caption').textContent='Mokka 2025 / 01'
+function gauge(litres){
+ const pct=litres/CAR.tank*100;
+ $('km').textContent=Math.round(litres/CAR.consumption*100)+' km';
+ $('liters').textContent=de(litres,1)+' L E10 · '+de(CAR.consumption,1)+' L/100 km · Volltank '+de(CAR.tank*list[current].e10,2)+' €';
+ $('level').textContent=Math.round(pct)+'%';
+ $('fill').style.width=pct+'%';
+
+ // Compare the same volume at both stations. Round the difference only once.
+ const cheapest=list[0], price=list[current].e10;
+ const extra=Math.round(litres*(Math.round(price*1000)-Math.round(cheapest.e10*1000))/10);
+ const best=price===cheapest.e10;
+ $('best').hidden=best;
+ $('difference').textContent=best?'✓ Bestpreis':extra?de(extra/100,2)+' € sparen':'< 0,01 € sparen';
+ $('basis').textContent=best?'Günstigster Preis im Umkreis':'Bei '+(cheapest.brand||cheapest.name||'Station 1')+' für '+de(litres,1)+' L';
 }
 function stopTrip(){
  clearTimeout(tripTimer);world.classList.remove('driving');$('caption').textContent='Mokka 2025 / 01';
  if(engine)engine.stop()
 }
 function drive(){
- stopTrip();stopFill();
+ stopTrip();
  const next=list[current];
  if(next&&parked&&parked.id!==next.id&&!reduce.matches){
   world.classList.add('driving');$('caption').textContent='Unterwegs / 02';rev();
@@ -595,23 +592,11 @@ function drive(){
  }
  parked=next;$('stage').textContent=next?pad(current+1)+' / '+pad(list.length):'—'
 }
-$('refuel').onclick=()=>{
- if(!list.length||fillStart)return stopFill();
- stopTrip();fillStart=performance.now();progress=0;
- world.classList.add('fueling');$('caption').textContent='Tankstopp / 03';gauge();
- if(world.getBoundingClientRect().top<0)world.scrollIntoView({block:'start'})
-};
 function animate(t){
  requestAnimationFrame(animate);
  if(document.hidden||t-last<32)return;
  const dt=Math.min(.05,(t-last)/1000);last=t;
  if(!reduce.matches && conditions && ['rain','snow','storm'].includes(conditions.type)&&world.getBoundingClientRect().bottom>0)shower(dt);
- if(fillStart){
-  progress=Math.min(1,(t-fillStart)/3800);gauge();
-  const n=Math.floor(progress*24);
-  if(n!==tick){tick=n;note(325+n*15,.04,.022,'triangle')}
-  if(t-fillStart>=4750){stopFill();note(880,.28,.035)}
- }
 }
 requestAnimationFrame(animate);
 function priceColor(t) {
@@ -675,7 +660,7 @@ function stationRow(s,i){
  const fraction=valid?Math.max(.03,diff/Math.max(.1,(list[list.length-1].e10-list[0].e10)*100)):0;
  const label=!s.isOpen?'geschlossen':!valid?'Kein Preis':delta?(delta<0?'↓ ':'↑ ')+de(Math.abs(delta),1)+' ct':diff?'+'+de(diff,1)+' ct':'Bestpreis';
  const address=[s.street,s.houseNumber,s.place].filter(Boolean).join(' ');
- const route=!demo&&Number.isFinite(s.lat)&&Number.isFinite(s.lng);
+ const route=Number.isFinite(s.lat)&&Number.isFinite(s.lng);
  return `<div class="station-line${valid?'':' closed'}" id="row-${i}">
  <button class="row" ${valid?`onclick="selectStation(${i},true)"`:'disabled'}>
  <span class="badge">${pad(i+1)}</span><strong>${escapeHtml(s.name||s.brand||'Tankstelle')}<small>${de(s.dist,1)} km · ${escapeHtml(address)}</small></strong>
@@ -694,7 +679,7 @@ document.addEventListener('click',e=>{
 const ptr_el   = document.getElementById('ptr');
 const ptr_txt  = document.getElementById('ptr-text');
 let ptr_startY = 0, ptr_pulling = false;
-document.addEventListener('touchstart', e => { ptr_startY = !demo && st.key && !e.target.closest("input,button,#loc-results") && window.scrollY < 5 ? e.touches[0].clientY : 0; }, { passive: true });
+document.addEventListener('touchstart', e => { ptr_startY = st.key && !e.target.closest("input,button,#loc-results") && window.scrollY < 5 ? e.touches[0].clientY : 0; }, { passive: true });
 document.addEventListener('touchmove', e => {
   if (!ptr_startY || st.loading) return;
   const dy = e.touches[0].clientY - ptr_startY;
@@ -708,21 +693,21 @@ document.addEventListener('touchend', () => {
 
 
 function render(){
- $('nav').innerHTML=demo?'<span class="tag">DEMO</span> Hannover <a href="?live">Live ↗</a>':'<a href="?demo">Demo</a>'+(st.key?'<button class="reload" onclick="load()" aria-label="Aktualisieren"><i></i>↻ Laden</button>':'');
+ $('nav').innerHTML=(st.key?'<button class="reload" onclick="load()" aria-label="Aktualisieren"><i></i>↻ Laden</button>':'');
  updateRing();
- if(!demo&&!st.key){
+ if(!st.key){
    $('setup').innerHTML='<form class="flex"><input type="password" id="key" placeholder="Tankerkönig API-Key" autocomplete="off" required><button class="action">Starten</button></form><a class="register" href="https://creativecommons.tankerkoenig.de/" target="_blank" rel="noopener">Kostenlosen API-Key anfordern ↗</a>';
    $('setup').querySelector('form').onsubmit=e=>{e.preventDefault();st.key=$('key').value.trim();lsSet(LS.key,st.key);load()};
- }else if(!demo&&!$('loc-inp')?.matches(':focus')){
+ }else if(!$('loc-inp')?.matches(':focus')){
    $('setup').innerHTML=`<div class="location"><details><summary>${st.useGps&&st.gpsPos?'GPS':escapeHtml(st.ipLoc?.city||'Standort')} · Standort ändern</summary>
    <div class="flex"><input id="loc-inp" placeholder="Stadt suchen"><button class="key" onclick="toggleGps()">GPS ${st.useGps?'aus':'an'}</button></div><div id="loc-results"></div></details><button class="keyedit" onclick="newKey()">API-Key ändern</button></div>`;
    $('loc-inp').oninput=e=>{const q=e.target.value.trim();clearTimeout(st.locSearch.timer);st.locSearch.timer=setTimeout(()=>searchCities(q),300)};
  }
- $('status').innerHTML=demo?'':st.error?'Laden fehlgeschlagen · '+escapeHtml(st.error):st.loading?'Preise werden geladen …':'<span id="upd-t">'+ago(st.updated)+'</span>';
+ $('status').innerHTML=st.error?'Laden fehlgeschlagen · '+escapeHtml(st.error):st.loading?'Preise werden geladen …':'<span id="upd-t">'+ago(st.updated)+'</span>';
  const old=current>0?list[current]?.id:null;
- list=(demo||st.key)?sortedStations().filter(s=>s.isOpen&&num(s.e10)):[];
+ list=st.key?sortedStations().filter(s=>s.isOpen&&num(s.e10)):[];
  $('tabs').innerHTML=RADII.map(r=>`<button onclick="radius(${r})" class="${r===st.radius?'on':''}">${r} km</button>`).join('');
- $('rows').innerHTML=(demo||st.key)?sortedStations().map(stationRow).join(''):'';
+ $('rows').innerHTML=st.key?sortedStations().map(stationRow).join(''):'';
  $('spread').innerHTML=renderSpread(list);
  $('calc').hidden=!list.length;
  selectStation(Math.max(0,list.findIndex(s=>s.id===old)));
@@ -732,7 +717,7 @@ function radius(r){st.radius=r;lsSet(LS.radius,r);list=[];load()}
 function selectStation(i,scroll=false){
 
  $('saving').textContent='';
- if(!list.length){drive();$('info').textContent=st.loading?'Suche …':!demo&&!st.key?'Gib deinen API-Key ein.':'Keine offene Station mit E10-Preis.';return}
+ if(!list.length){drive();$('info').textContent=st.loading?'Suche …':!st.key?'Gib deinen API-Key ein.':'Keine offene Station mit E10-Preis.';return}
  current=(i+list.length)%list.length;
  const s=list[current],p=de(s.e10,3),delta=(s.e10-list[0].e10)*100;
  drive();
@@ -741,8 +726,7 @@ function selectStation(i,scroll=false){
  $('info').innerHTML=`<div class="pick"><div class="rank">Super E10 · ${delta?'+'+de(delta,1)+' ct/L':'Bestpreis'}</div>
  <div class="price">${p.slice(0,-1)}<sup>${p.slice(-1)}</sup><small>€/L</small></div>
  <h1>${escapeHtml(s.brand||s.name)}</h1><p class="sub">${escapeHtml([s.street,s.houseNumber,s.place].filter(Boolean).join(' '))} · ${de(s.dist,1)} km</p>
- ${demo?'<button class="action" onclick="list=[];changeDemoPrices()">Neue Preise ↻</button>':`<a class="action" href="${mapsUrl(s)}" target="_blank" rel="noopener">Route starten ↗</a>`}</div>
- <div id="meter"><div class="rank">Super E10 · Simulation</div><div id="volume"></div><div id="sum"></div></div>`;
+ <a class="action" href="${mapsUrl(s)}" target="_blank" rel="noopener">Route starten ↗</a></div>`;
  document.querySelectorAll('.row').forEach((el,j)=>el.setAttribute('aria-pressed',j===current));
  if(scroll)world.scrollIntoView({block:'nearest'});
  budget(st.euros,false)
@@ -753,46 +737,18 @@ function budget(n,save=true){
  if(save){full=n===0;if(n){st.euros=n;lsSet('t_euros',n)}}
  const p=list[current].e10,limit=CAR.tank*p,cost=full?limit:Math.min(limit,st.euros);
  $('cash').textContent=de(cost,Number.isInteger(cost)?0:2)+' €';
- targetLitres=cost/p;stopFill();
+ gauge(cost/p);
  $('amount').max=Math.ceil(limit);$('amount').value=Math.round(cost);
 
  document.querySelectorAll('[data-val]').forEach(b=>b.classList.toggle('on',+b.dataset.val===(cost===limit?0:cost)));
 }
-let demoTick = 0;
-function changeDemoPrices() {
-  demoTick++;
-  st.prevPrices = Object.fromEntries(st.stations.map(s => [s.id, s.e10]));
-  st.stations.forEach(s => {
-    s.e10 = (1709 + ((s.id * 3 + demoTick * 5) % 12) * 10) / 1000;
-  });
-  render();
-}
-
 /* ── Live clock, auto-refresh & boot ─────────────── */
 setInterval(() => {
   const t = document.getElementById('upd-t');
   if (t && !st.loading && !st.error) t.textContent = ago(st.updated);
 }, 30 * 1000);
 setInterval(() => { if (!document.hidden && st.key && !st.loading && Date.now()-(st.lastRequest||0)>=REFRESH_MS) load(); }, 5000);
-if (demo) {
-  document.body.classList.add('demo');
-  st.key = '';
-  st.radius = 10;
-  st.useGps = false;
-  st.ipLoc = FALLBACK;
-  weatherFor(FALLBACK,FALLBACK.city);
-  st.stations = [
-    ['JET', 'Vahrenwalder Straße', 1.8, 1.749],
-    ['Shell', 'Podbielskistraße', 2.4, 1.759],
-    ['star', 'Engelbosteler Damm', 3.8, 1.759],
-    ['Esso', 'Hamburger Allee', 1.2, 1.779],
-    ['Aral', 'Hildesheimer Straße', 4.1, 1.789],
-    ['TotalEnergies', 'Marienstraße', 5.2, 1.799],
-    ['AVIA', 'Wunstorfer Straße', 6.7, 1.799],
-    ['Shell', 'Göttinger Chaussee', 8.3, 1.819]
-  ].map(([name,street,dist,e10],id) => ({id,name,street,dist,e10,place:FALLBACK.city,isOpen:true}));
-  render();
-} else if (st.key) load(); else { render(); const city=st.ipLoc||FALLBACK; weatherFor(city,city.city); }
+if (st.key) load(); else { render(); const city=st.ipLoc||FALLBACK; weatherFor(city,city.city); }
 </script>
 </body>
 </html>
