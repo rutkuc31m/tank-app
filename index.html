@@ -187,7 +187,7 @@ body{overscroll-behavior-y:contain}
 #setup{font-size:14px}#setup details{flex:1;min-width:0;padding:0}
 #setup summary{padding:10px 0}
 #setup .location{display:flex;align-items:baseline;gap:12px}
-#setup .keyedit{font-size:13px;color:var(--muted);white-space:nowrap}
+
 #setup form{display:flex;gap:8px;align-items:stretch}
 #setup input{width:100%;font-size:16px}
 #setup .register{display:inline-block;color:#ff936b;margin-bottom:12px}
@@ -217,13 +217,13 @@ footer a{text-decoration:underline;text-underline-offset:3px}
 #saving{font-size:13px;margin:12px 0;color:var(--mint)}
 #saving:empty{display:none}
 @media(max-width:760px){.pg-row{gap:6px;grid-template-columns:3.6em minmax(0,1fr) 4.8em}.pg-delta{font-size:11px}.reload{font-size:0;gap:0}.reload{position:relative}.reload:after{content:"↻";position:absolute;inset:0;display:grid;place-items:center;font-size:15px}.reload i{width:27px;height:27px}.station-line .row{padding-right:4px}.badge{width:19px}.station-line .row b{font-size:17px}.map{min-width:32px}#setup form .action{padding:10px}}
-@media(max-width:380px){#setup .location{flex-wrap:wrap}#setup details{flex-basis:100%}#setup .keyedit{margin-top:-10px}}
-</style></head>
+@media(max-width:380px){#setup .location{flex-wrap:wrap}#setup details{flex-basis:100%}}
+</style><link rel="stylesheet" href="./night.css"></head>
 <body><div id="ptr"><span id="ptr-text">Ziehen</span></div><main>
 <header><div class="logo"><i></i>TANK<span>Mokka 2025</span></div>
 <div class="controls">
 <button id="sound" aria-pressed="false" aria-label="Ton umschalten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 9h4l6-5v16l-6-5H3zM17 8q4 4 0 8m3-11q6 7 0 14"/></svg><span>Ton</span></button></div><nav id="nav"></nav></header>
-<div id="setup"></div><div id="status"></div>
+<div class="location-bar"><div id="setup"></div><div id="status"></div></div>
 <section id="world">
 <a id="weather" href="https://open-meteo.com/" target="_blank" rel="noopener" aria-live="polite">Wetter …</a>
 <div class="scene">
@@ -294,7 +294,7 @@ footer a{text-decoration:underline;text-underline-offset:3px}
 <div id="info" aria-live="polite"></div>
 <div class="switch"><button aria-label="Vorige Station" onclick="selectStation(current-1)">←</button><span id="stage"></span><button aria-label="Nächste Station" onclick="selectStation(current+1)">→</button></div>
 <div class="caption" id="caption">Mokka 2025 &nbsp; / &nbsp; 01</div></section>
-<div id="saving"></div><section><div class="title"><h2>Stationen</h2><div class="tabs" id="tabs"></div></div><div class="rows" id="rows"></div></section>
+<div id="saving"></div><section><div class="panorama"><canvas id="night" height="104" aria-hidden="true"></canvas><i class="meteor" aria-hidden="true"></i></div><div class="title"><h2>Stationen</h2><div class="tabs" id="tabs"></div></div><div class="rows" id="rows"></div></section>
 <section id="calc">
 <div><span class="tiny">Reichweite · <b>Opel Mokka</b></span><strong id="km"></strong><p class="sub" id="liters"></p></div>
 <div class="slider"><div class="amount"><span class="tiny">Tankbudget</span><output id="cash"></output></div><input id="amount" type="range" min="5" max="100" step="1" value="40" aria-label="Betrag" oninput="budget(+this.value)">
@@ -305,7 +305,7 @@ footer a{text-decoration:underline;text-underline-offset:3px}
 </section>
 <section id="spread"></section>
 <footer><a href="./klassik.html">Klassik · LED & Tankanzeige</a><a href="https://creativecommons.tankerkoenig.de/" target="_blank" rel="noopener">Tankerkönig</a><a href="https://open-meteo.com/" target="_blank" rel="noopener">Wetter · Open-Meteo</a></footer></main>
-<script>
+<script src="./night.js"></script><script>
 const LS = { key:'t_key', radius:'t_radius', cache:'t_cache', gps:'t_gps', loc:'t_loc' };
 const FALLBACK = { lat: 52.3759, lng: 9.7320, city: 'Hannover' };
 const RADII    = [3, 5, 10];
@@ -398,10 +398,18 @@ async function load() {
     const url  = `https://creativecommons.tankerkoenig.de/json/list.php?lat=${pos.lat}&lng=${pos.lng}&rad=${st.radius}&sort=dist&type=all&apikey=${encodeURIComponent(st.key)}`;
     const data = await fetch(url,{signal:AbortSignal.timeout(15000)}).then(r => r.json());
     if(version!==loadVersion)return;
-    if (!data.ok) throw new Error(data.message || 'API-Fehler');
+    if (!data.ok) {
+      // Let the user retry a rejected key without exposing the saved value.
+      if (/api[ -]?key|schlüssel/i.test(data.message) && /invalid|ungültig|falsch|incorrect|not valid|nicht gültig/i.test(data.message)) {
+        st.key = '';
+        throw new Error('API-Key ungültig. Bitte erneut eingeben.');
+      }
+      throw new Error(data.message || 'API-Fehler');
+    }
     const prev = {};
     st.stations.forEach(s => { if (num(s[FUEL])) prev[s.id] = s[FUEL]; });
     st.prevPrices = prev;
+    if (st.pendingKey) { lsSet(LS.key, st.key); st.pendingKey = false; }
     st.stations = data.stations || [];
     st.updated  = new Date();
     lsJsonSet(LS.cache, { stations: st.stations, ts: st.updated.toISOString() });
@@ -604,10 +612,13 @@ function stopTrip(){
  clearTimeout(tripTimer);world.classList.remove('driving');$('caption').textContent='Mokka 2025 / 01';
  if(engine)engine.stop()
 }
+new ResizeObserver(()=>window.drawNight?.(list[current]?.e10)).observe($("night"));
 function drive(){
+ window.drawNight?.(list[current]?.e10);
  stopTrip();
  const next=list[current];
  if(next&&parked&&parked.id!==next.id&&!reduce.matches){
+  document.querySelector(".meteor").animate?.([{transform:"translate(0,0)",opacity:0},{opacity:1,offset:.35},{transform:"translate(-160px,48px)",opacity:0}],{duration:1000,easing:"ease-out"});
   world.classList.add('driving');$('caption').textContent='Unterwegs / 02';rev();
   tripTimer=setTimeout(stopTrip,2250)
  }
@@ -674,6 +685,16 @@ function focusRow(i) {
 }
 
 
+function pumpIcon(station,valid){
+ const brand=(station.brand||station.name||'').toLowerCase();
+ const palette={aral:'#62b5ff',shell:'#ffce47',jet:'#ffb938',star:'#69ddff',esso:'#ff6066',total:'#ff805e',avia:'#ff696f',hem:'#99df77',westfalen:'#f4ab55'};
+ const color=valid?(Object.entries(palette).find(([key])=>brand.includes(key))?.[1]||'#b9a2ff'):'#888fa2';
+ return `<svg class="pump" viewBox="0 0 16 18" aria-hidden="true" shape-rendering="crispEdges" style="--paint:${color}">
+ <path fill="#626689" d="M10 8h3v6h1V6h-1V4h-1V2h2v2h2v11h-1v1h-3v-1h-1V9h-1z"/>
+ <path fill="currentColor" d="M1 2h1V1h8v1h1v14H1z"/><path fill="#191d39" d="M2 3h8v5H2zM0 16h12v2H0z"/>
+ <path fill="#cdfdfa" d="M3 4h6v2H3z"/><path fill="#fff" d="M2 1h8v1H2zM1 9h10v1H1z"/>
+ <path fill="#131634" opacity=".35" d="M8 10h3v6H8zM1 15h7v1H1z"/></svg>`;
+}
 function stationRow(s,i){
  const valid=s.isOpen&&num(s.e10);
  const previous=st.prevPrices[s.id], delta=valid&&previous?Math.round((s.e10-previous)*1000)/10:0;
@@ -684,7 +705,7 @@ function stationRow(s,i){
  const route=Number.isFinite(s.lat)&&Number.isFinite(s.lng);
  return `<div class="station-line${valid?'':' closed'}" id="row-${i}">
  <button class="row" ${valid?`onclick="selectStation(${i},true)"`:'disabled'}>
- <span class="badge">${pad(i+1)}</span><strong>${escapeHtml(s.name||s.brand||'Tankstelle')}<small>${de(s.dist,1)} km · ${escapeHtml(address)}</small></strong>
+ ${pumpIcon(s,valid)}<strong>${escapeHtml(s.name||s.brand||'Tankstelle')}<small>${de(s.dist,1)} km · ${escapeHtml(address)}</small></strong>
  <b>${num(s.e10)?de(s.e10,3):'–'}<small class="${delta>0?'up':valid&&(delta<0||!diff)?'down':''}">${label}</small></b>
  <span class="costbar" style="--percent:${fraction};--color:${priceColor(Math.min(1,fraction))}"></span></button>
  ${route?`<a class="map" href="${mapsUrl(s)}" target="_blank" rel="noopener" aria-label="Route zu ${escapeHtml(s.name||s.brand)}"><svg viewBox="0 0 24 24"><path d="M3 11 21 3l-8 18-2-8Z"/></svg></a>`:''}</div>`
@@ -718,10 +739,10 @@ function render(){
  updateRing();
  if(!st.key){
    $('setup').innerHTML='<form class="flex"><input type="password" id="key" placeholder="Tankerkönig API-Key" autocomplete="off" required><button class="action">Starten</button></form><a class="register" href="https://creativecommons.tankerkoenig.de/" target="_blank" rel="noopener">Kostenlosen API-Key anfordern ↗</a>';
-   $('setup').querySelector('form').onsubmit=e=>{e.preventDefault();st.key=$('key').value.trim();lsSet(LS.key,st.key);load()};
+   $('setup').querySelector('form').onsubmit=e=>{e.preventDefault();st.key=$('key').value.trim();st.pendingKey=true;load()};
  }else if(!$('loc-inp')?.matches(':focus')){
-   $('setup').innerHTML=`<div class="location"><details><summary>${st.useGps&&st.gpsPos?'GPS':escapeHtml(st.ipLoc?.city||'Standort')} · Standort ändern</summary>
-   <div class="flex"><input id="loc-inp" placeholder="Stadt suchen"><button class="key" onclick="toggleGps()">GPS ${st.useGps?'aus':'an'}</button></div><div id="loc-results"></div></details><button class="keyedit" onclick="newKey()">API-Key ändern</button></div>`;
+   $('setup').innerHTML=`<div class="location"><details><summary>${st.useGps&&st.gpsPos?'GPS':escapeHtml(st.ipLoc?.city||'Standort')} <span>Standort ändern</span></summary>
+   <div class="flex"><input id="loc-inp" placeholder="Stadt suchen"><button class="key" onclick="toggleGps()">GPS ${st.useGps?'aus':'an'}</button></div><div id="loc-results"></div></details></div>`;
    $('loc-inp').oninput=e=>{const q=e.target.value.trim();clearTimeout(st.locSearch.timer);st.locSearch.timer=setTimeout(()=>searchCities(q),300)};
  }
  $('status').innerHTML=st.error?'Laden fehlgeschlagen · '+escapeHtml(st.error):st.loading?'Preise werden geladen …':'<span id="upd-t">'+ago(st.updated)+'</span>';
@@ -733,7 +754,6 @@ function render(){
  $('calc').hidden=!list.length;
  selectStation(Math.max(0,list.findIndex(s=>s.id===old)));
 }
-function newKey(){const v=prompt('Neuer API-Key');if(v?.trim()){st.key=v.trim();lsSet(LS.key,st.key);load()}}
 function radius(r){st.radius=r;lsSet(LS.radius,r);list=[];load()}
 function selectStation(i,scroll=false){
 
@@ -743,7 +763,7 @@ function selectStation(i,scroll=false){
  const s=list[current],p=de(s.e10,3),delta=(s.e10-list[0].e10)*100;
  drive();
  const saving=(list.reduce((sum,x)=>sum+x.e10,0)/list.length-s.e10)*CAR.tank;
- if(saving>=.5)$('saving').textContent='Du sparst '+de(saving,2)+' € pro Tankfüllung (44 L) gegenüber dem Schnitt.';
+ if(saving>=.5)$('saving').textContent='44 L kosten hier '+de(saving,2)+' € weniger als im Schnitt.';
  $('info').innerHTML=`<div class="pick"><div class="rank">Super E10 · ${delta?'+'+de(delta,1)+' ct/L':'Bestpreis'}</div>
  <div class="price">${p.slice(0,-1)}<sup>${p.slice(-1)}</sup><small>€/L</small></div>
  <h1>${escapeHtml(s.brand||s.name)}</h1><p class="sub">${escapeHtml([s.street,s.houseNumber,s.place].filter(Boolean).join(' '))} · ${de(s.dist,1)} km</p>
