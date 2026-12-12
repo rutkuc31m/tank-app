@@ -1,10 +1,5 @@
-<!DOCTYPE html>
-<html lang="de">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Tank · E10</title>
-  <meta name="theme-color" content="#0d1620">
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Tank · Mokka 2025</title>
+<meta name="theme-color" content="#0d1620">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="icon" href="./icon-192.png" type="image/png">
   <link rel="manifest" href="./manifest.json">
@@ -13,259 +8,137 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Tank">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-
-  <style>
-    /* ── TOKENS: Nachtschicht an der Zapfsäule ───────── */
-    :root {
-      --canopy:  #0d1620;   /* night sky under the canopy */
-      --asphalt: #111c27;
-      --panel:   #15222e;
-      --panel2:  #1b2a38;
-      --line:    #243443;
-      --line2:   #33485c;
-      --cream:   #f2ebdd;   /* ink */
-      --cream2:  #b9b3a6;
-      --steel:   #7b8794;   /* muted */
-      --sodium:  #ffb03b;   /* LED amber of the price pylon */
-      --sodium-g: rgba(255,176,59,.42);
-      --mint:    #4fe0b0;   /* cheaper / open */
-      --brake:   #ff6b5b;   /* pricier / closed */
-      --r:  18px;
-      --r2: 12px;
-      --display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
-      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-      --ease: cubic-bezier(.2,.8,.2,1);
-    }
-
-    *,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { background: var(--canopy); }
-    body {
-      font-family: var(--display);
-      color: var(--cream);
-      min-height: 100vh; min-height: 100dvh;
-      -webkit-font-smoothing: antialiased;
-      -webkit-tap-highlight-color: transparent;
-      background:
-        radial-gradient(700px 380px at 50% -120px, rgba(255,176,59,.13), transparent 70%),
-        radial-gradient(900px 600px at 50% 120%, rgba(79,224,176,.05), transparent 60%),
-        var(--canopy);
-      background-attachment: fixed;
-    }
-    button, input { font-family: inherit; color: inherit; font-size: inherit; }
-    button { border: none; background: none; cursor: pointer; }
-    :focus-visible { outline: 2px solid var(--sodium); outline-offset: 2px; border-radius: 6px; }
-    .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-
-    /* ── PULL TO REFRESH ─────────────────────────────── */
-    #ptr {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 200;
-      display: flex; justify-content: center; align-items: center; gap: 8px;
-      height: 0; overflow: hidden; transition: height .15s;
-      background: var(--panel); border-bottom: 1px solid var(--line);
-      font-size: .8rem; color: var(--sodium);
-    }
-
-    /* ── TOPBAR ──────────────────────────────────────── */
-    .topbar {
-      position: sticky; top: env(safe-area-inset-top, 0px); z-index: 99;
-      background: rgba(13,22,32,.78);
-      backdrop-filter: blur(14px) saturate(1.3);
-      -webkit-backdrop-filter: blur(14px) saturate(1.3);
-      border-bottom: 1px solid var(--line);
-    }
-    .topbar-inner {
-      max-width: 560px; margin: 0 auto; height: 58px;
-      padding: 0 16px; display: flex; align-items: center; gap: 10px;
-    }
-    .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 1.15rem; letter-spacing: -.02em; }
-    .brand svg { color: var(--sodium); filter: drop-shadow(0 0 8px var(--sodium-g)); }
-    .city-btn {
-      margin-left: auto; display: flex; align-items: center; gap: 6px;
-      padding: 7px 12px; border-radius: 999px;
-      background: var(--panel); border: 1px solid var(--line);
-      font-size: .85rem; font-weight: 600; max-width: 46vw;
-      transition: border-color .15s, background .15s;
-    }
-    .city-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .city-btn svg { color: var(--sodium); flex-shrink: 0; }
-    .city-btn:hover { border-color: var(--line2); }
-    .icon-btn {
-      position: relative; width: 40px; height: 40px; border-radius: 50%;
-      display: grid; place-items: center; color: var(--cream2);
-      transition: color .15s, transform .15s;
-    }
-    .icon-btn:hover { color: var(--cream); }
-    .icon-btn:active { transform: scale(.92); }
-    .icon-btn .ring { position: absolute; inset: 0; transform: rotate(-90deg); }
-    .ring circle { fill: none; stroke-width: 2.2; }
-    .ring .ring-bg { stroke: var(--line); }
-    .ring .ring-fg {
-      stroke: var(--sodium); stroke-linecap: round;
-      stroke-dasharray: 100; stroke-dashoffset: 0;
-      animation: ringDrain var(--dur, 300s) linear forwards;
-      animation-delay: var(--delay, 0s);
-    }
-    @keyframes ringDrain { to { stroke-dashoffset: 100; } }
-    .icon-btn.spinning svg.ico { animation: spin .9s linear infinite; }
-    .icon-btn.spinning .ring-fg { animation: none; stroke-dasharray: 25 75; transform-origin: center; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* ── CONTROL ROW ─────────────────────────────────── */
-    .ctrl {
-      max-width: 560px; margin: 0 auto; padding: 14px 16px 0;
-      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-    }
-    .seg {
-      position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr;
-      padding: 3px; border-radius: 999px;
-      background: var(--panel); border: 1px solid var(--line);
-    }
-    .seg-thumb {
-      position: absolute; top: 3px; bottom: 3px; left: 3px;
-      width: calc((100% - 6px) / 3); border-radius: 999px;
-      background: var(--sodium); box-shadow: 0 0 18px -4px var(--sodium-g);
-      transform: translateX(calc(var(--i, 0) * 100%));
-      transition: transform .35s var(--ease);
-    }
-    .seg-btn {
-      position: relative; z-index: 1; padding: 6px 14px;
-      font-size: .82rem; font-weight: 600; color: var(--cream2);
-      transition: color .25s;
-    }
-    .seg-btn.active { color: #1a1206; }
-    .upd { margin-left: auto; font-size: .8rem; color: var(--steel); display: flex; align-items: center; gap: 7px; }
-    .upd.err { color: var(--brake); }
-    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 0 rgba(79,224,176,.6); animation: livePing 2.4s infinite; }
-    .upd.err .live-dot { background: var(--brake); animation: none; }
-    @keyframes livePing { 0% { box-shadow: 0 0 0 0 rgba(79,224,176,.55); } 70%,100% { box-shadow: 0 0 0 8px rgba(79,224,176,0); } }
-
-    /* ── PAGE ────────────────────────────────────────── */
-    .page {
-      max-width: 560px; margin: 0 auto;
-      padding: 14px 16px calc(80px + env(safe-area-inset-bottom, 0px));
-      display: flex; flex-direction: column; gap: 14px;
-    }
-    .card {
-      background: linear-gradient(180deg, var(--panel), color-mix(in srgb, var(--panel) 70%, var(--canopy)));
-      border: 1px solid var(--line); border-radius: var(--r);
-      padding: 18px;
-    }
-    .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 14px; }
-    .card-head h2 { font-size: 1.05rem; font-weight: 700; letter-spacing: -.01em; }
-    .card-head p { font-size: .8rem; color: var(--steel); text-align: right; }
-
-    /* ── HERO: THE PRICE PYLON ───────────────────────── */
-    .pylon {
-      position: relative; cursor: pointer; overflow: hidden;
-      border-radius: 24px;
-      background: linear-gradient(180deg, #1a2734 0%, #121d28 100%);
-      border: 1px solid var(--line2);
-      box-shadow: 0 30px 60px -30px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.05);
-      transition: transform .2s var(--ease);
-    }
-    .pylon:active { transform: scale(.985); }
-    .pylon-top {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 14px 18px;
-      background: linear-gradient(90deg, rgba(255,176,59,.16), rgba(255,176,59,.04));
-      border-bottom: 1px solid var(--line);
-    }
-    .pylon-brand { font-weight: 800; font-size: 1.05rem; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .badge { flex-shrink: 0; font-size: .74rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
-    .badge.open   { color: var(--mint);  background: rgba(79,224,176,.12); }
-    .badge.closed { color: var(--brake); background: rgba(255,107,91,.12); }
-
-    .led {
-      position: relative; margin: 16px 14px 0; padding: 18px 16px 14px;
-      border-radius: 14px;
-      background:
-        radial-gradient(circle, rgba(255,255,255,.035) 1px, transparent 1.4px) 0 0 / 6px 6px,
-        #07090c;
-      box-shadow: inset 0 0 0 1px #000, inset 0 10px 30px rgba(0,0,0,.7);
-      display: flex; align-items: flex-end; justify-content: center; gap: 10px;
-    }
-    .led::after { /* glass reflection */
-      content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-      background: linear-gradient(160deg, rgba(255,255,255,.07), transparent 40%);
-    }
-    .led-fuel {
-      position: absolute; top: 10px; left: 14px;
-      font-family: var(--mono); font-size: .72rem; font-weight: 700; color: #07090c;
-      background: var(--mint); padding: 2px 7px; border-radius: 4px;
-    }
-    /* 7-segment price, like a real price pylon */
-    .led { overflow: hidden; }
-    .seg7 { display: flex; align-items: flex-end; gap: 6px; transform: skewX(-6deg); padding: 6px 0 2px; }
-    .seg7 .sg svg { display: block; width: clamp(42px, 13.5vw, 56px); aspect-ratio: 60 / 100; height: auto; overflow: visible; }
-    .seg7 .sg.sm { align-self: flex-start; margin-left: 4px; }
-    .seg7 .sg.sm svg { width: clamp(25px, 8vw, 33px); }
-    .seg7 .comma { width: 14px; height: auto; aspect-ratio: 14 / 100; align-self: stretch; }
-    .seg7 polygon, .seg7 circle { fill: #140f07; transition: fill .3s, filter .3s; }
-    .seg7 .on { fill: var(--sodium); filter: drop-shadow(0 0 4px rgba(255,176,59,.9)) drop-shadow(0 0 12px rgba(255,176,59,.45)); }
-    .seg7 { animation: flicker 7s infinite; }
-    @keyframes flicker { 0%, 96%, 100% { opacity: 1; } 97% { opacity: .82; } 98% { opacity: 1; } 99% { opacity: .9; } }
-    .led .scan { position: absolute; left: 0; right: 0; top: 0; height: 40%; pointer-events: none;
-      background: linear-gradient(180deg, transparent, rgba(255,176,59,.07), transparent);
-      animation: scan 4s linear infinite; }
-    @keyframes scan { from { transform: translateY(-100%); } to { transform: translateY(260%); } }
-    .led-eur { font-family: var(--display); font-weight: 600; color: var(--cream2); font-size: 1.2rem; margin-bottom: .55em; }
-
-    .pylon-info { padding: 16px 18px 4px; }
-    .pylon-name { font-size: 1.25rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.2; }
-    .pylon-addr { margin-top: 4px; color: var(--cream2); font-size: .9rem; }
-    .save {
-      margin: 14px 18px 0; padding: 10px 12px; border-radius: 12px;
-      background: rgba(79,224,176,.08); border: 1px solid rgba(79,224,176,.22);
-      font-size: .88rem; color: var(--cream);
-    }
-    .save strong { color: var(--mint); font-family: var(--mono); }
-    .pylon-foot {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 14px 18px 18px;
-    }
-    .pylon-dist { font-family: var(--mono); font-size: .9rem; color: var(--cream2); }
-    .go {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 10px 16px; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
-      background: var(--sodium); color: #1a1206; font-weight: 700; font-size: .92rem;
-      box-shadow: 0 8px 24px -8px var(--sodium-g);
-    }
-
-    /* ── PRICE SPREAD (strip plot) ───────────────────── */
-    .track-wrap { position: relative; padding: 0 8px; }
-    .track {
-      position: relative; height: var(--h, 44px);
-    }
-    .track::before {
-      content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-radius: 4px;
-      background: linear-gradient(90deg, var(--mint), var(--sodium) 55%, var(--brake));
-      opacity: .85;
-    }
-    .dot {
-      position: absolute; bottom: calc(14px + var(--row) * 16px);
-      left: var(--x); width: 14px; height: 14px; margin-left: -7px;
-      border-radius: 50%; background: var(--c); border: 2px solid var(--canopy);
-      box-shadow: 0 0 12px -2px var(--c);
-      animation: dotIn .7s var(--ease) both; animation-delay: calc(var(--n) * 45ms + .2s);
-      transition: transform .15s;
-    }
-    .dot:hover, .dot:focus-visible { transform: scale(1.35); }
-    .dot.best::after {
-      content: ''; position: absolute; inset: -6px; border-radius: 50%;
-      border: 2px solid var(--mint); animation: bestPulse 2.2s infinite;
-    }
-    @keyframes dotIn { from { opacity: 0; transform: translateY(-18px) scale(.4); } }
-    @keyframes bestPulse { 0% { opacity: .9; transform: scale(.7); } 100% { opacity: 0; transform: scale(1.6); } }
-    .avg-mark { position: absolute; bottom: -4px; left: var(--x); width: 2px; height: 12px; margin-left: -1px; background: var(--cream); border-radius: 2px; }
-    .legend { display: flex; justify-content: space-between; margin-top: 10px; font-size: .78rem; color: var(--steel); }
-    .legend b { display: block; font-family: var(--mono); font-weight: 700; font-size: .95rem; color: var(--cream); }
-    .legend .mid { text-align: center; }
-    .legend .hi { text-align: right; }
-    .pg-sum { font-size: .92rem; line-height: 1.5; color: var(--cream2); margin-bottom: 16px; }
-    .pg-sum b { color: var(--cream); font-family: var(--mono); font-weight: 700; }
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--hot:#ff613b;--muted:#a5afb8;--edge:#30363d;--mono:'Consolas','Courier New',monospace}
+body{margin:0;background:#0b0e11;color:#fafaf9;font:500 16px 'Segoe UI',Arial,sans-serif}
+main{width:min(97%,1380px);margin:auto;padding:0 14px 50px}
+button,input,a,summary{font:inherit;color:inherit;cursor:pointer}
+a{text-decoration:none}button{border:none;background:none;padding:0}button:disabled{opacity:.55}
+:focus-visible{outline:2px solid #ffc390;outline-offset:3px}
+.flex,header,.logo,nav,.switch,.title,.controls,.amount,.presets,.row,.foot,.track{display:flex;align-items:center;gap:14px}
+header,.title,.amount,.foot{justify-content:space-between}
+header{height:78px}
+.logo{font:italic 1000 27px Arial;letter-spacing:-.06em;gap:9px}
+.logo i{width:38px;height:19px;transform:skew(-29deg);background:linear-gradient(90deg,#ff4624 0 15%,transparent 15% 23%,#ff633a 23% 46%,transparent 46% 54%,#ff8853 54%)}
+.logo span,.tiny,.rank,.tag,.switch,.track,.badge{font:700 12px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.logo span{font-size:11px;border-left:1px solid #596069;padding-left:13px;margin-left:4px;color:#b9c0c6}
+nav,.controls{font-size:14px;font-weight:600}.controls{margin-left:auto;margin-right:22px;border-right:1px solid var(--edge);padding-right:22px}
+.controls button{display:flex;gap:6px;align-items:center;color:#a7b3bd;min-height:38px}
+.controls button[aria-pressed=true]{color:white}
+.controls svg{width:19px;height:19px}
+.tag{color:#ff896b}nav a,.key{border:1px solid #46515c;padding:7px 12px;border-radius:6px}
+#world{width:100%;position:relative;overflow:hidden;border-radius:15px;isolation:isolate;background:#090e13;min-height:435px;aspect-ratio:2.28;display:flex;align-items:center}
+.scene,.scene img,.scene:after,#rain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.scene{z-index:-1;overflow:hidden}
+.scene{container-type:size;--x:61%;--y:52%}
+.shot,.scene .fuel{position:absolute;inset:0;opacity:0;transition:opacity .55s}
+.shot:first-child{opacity:1}
+.shot img,.scene .fuel{object-fit:cover;object-position:var(--x) var(--y)}
+.plate{position:absolute;left:var(--x);top:var(--y);transform:translate(calc(-1 * var(--x)),calc(-1 * var(--y)));width:max(100cqw,calc(100cqh * 1672 / 941));height:auto;fill:#101013;opacity:.94}
+.driving .drive,.fueling .fuel{opacity:1}
+.scene:after{content:'';background:linear-gradient(90deg,#04090dfa 0%,#060b11b3 20%,transparent 50%),linear-gradient(0deg,#070d13ab,transparent 28%)}
+#rain{opacity:.58}
+#info{width:39%;padding:4% 0 7% 4%;position:relative}
+.pick{animation:appear .38s ease-out}
+@keyframes appear{from{opacity:.45;transform:translateY(7px)}}
+.rank{color:#ff8c65;display:inline-flex;align-items:center;gap:9px}
+.rank:before{content:'';width:7px;height:7px;border-radius:50%;background:#ff6538;box-shadow:0 0 10px #ff5b2b}
+.price{font:700 clamp(76px,8.5vw,126px)/1 Arial;letter-spacing:-.085em;margin:10px 0 20px;font-variant-numeric:tabular-nums}
+.price sup{font-size:.46em;line-height:1.45;vertical-align:top;margin-left:.11em}
+.price small{font:500 17px var(--mono);color:#d3d9db;letter-spacing:0;margin-left:9px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(24px,2.4vw,36px);line-height:1.13;letter-spacing:-.045em;overflow-wrap:anywhere}
+.sub{font-size:14px;line-height:1.4;color:var(--muted);margin-top:5px}
+.pick .sub{color:#c6cfd4}
+.action{display:inline-flex;justify-content:center;align-items:center;gap:14px;padding:13px 20px;font-weight:700;font-size:15px;border-radius:7px;background:var(--hot);color:#130e0b}
+.action:hover{background:#ff825f}
+.pick .action{margin-top:23px}
+.switch{position:absolute;bottom:5%;left:4%;gap:12px}
+.switch button{border:1px solid #ffffff66;background:#0a111870;border-radius:50%;width:40px;height:40px;font:22px Arial}
+.switch button:hover{border-color:white;background:#ffffff25}
+#stage{min-width:60px;text-align:center}
+#meter{display:none}.fueling #meter{display:block}.fueling .pick{display:none}
+#volume{font:700 clamp(42px,5vw,72px) Arial;letter-spacing:-.06em}
+#sum{font:500 24px var(--mono);margin-top:8px}
+.caption{position:absolute;bottom:6%;right:3.5%;color:#e1e4e6;font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+#calc{display:grid;grid-template-columns:1fr 1.12fr .66fr;gap:4%;align-items:center;padding:24px 3.5%;margin:12px 0 32px;background:linear-gradient(110deg,#1d2329,#11161b);border-radius:14px;border:1px solid #2e3439}
+#calc[hidden]{display:none}
+.tiny{color:var(--muted)}
+#km{display:block;font:600 clamp(32px,3vw,44px) Arial;letter-spacing:-.05em;margin:5px 0}
+#liters{font-size:13px}
+#cash{font:600 24px var(--mono)}
+input[type=range]{margin:12px 0;width:100%;height:6px;accent-color:var(--hot);display:block}
+.presets{gap:7px}.presets button,.tabs button{padding:8px 11px;background:#ffffff08;border:1px solid #ffffff20;border-radius:6px;white-space:nowrap;font-size:14px}
+.presets button{flex:1}
+.presets .on,.tabs .on{background:#ff62351c;color:#ff9068;border-color:#ff663c}
+.track{gap:8px;font-size:11px}
+.track>div{flex:1;background:#353f49;height:12px;mask:repeating-linear-gradient(90deg,black 0 3%,transparent 3% 4%)}
+#fill{height:100%;background:linear-gradient(90deg,#ff552c,#ffb055)}
+#refuel{margin-top:16px;width:100%;background:#f4f4f2}
+#refuel svg{width:18px;height:18px}
+.title{padding:0 4px 16px}
+h2{font-size:26px;letter-spacing:-.05em}
+.tabs{display:flex;gap:6px}
+.rows{display:grid;grid-template-columns:1fr 1fr;column-gap:4%;padding:0 4px}
+.row{border-top:1px solid var(--edge);padding:16px 12px;text-align:left;min-width:0}
+.row:hover{background:#ffffff07}
+.row[aria-pressed=true]{background:linear-gradient(90deg,#ff633117,transparent);box-shadow:inset 3px 0 var(--hot)}
+.badge{color:var(--muted);width:26px;flex:none}
+.row strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}
+.row small{display:block;color:var(--muted);margin-top:3px;font-weight:400}
+.row b{margin-left:auto;font:600 22px var(--mono);letter-spacing:-.05em}
+.row[aria-pressed=true] b,.row[aria-pressed=true] .badge{color:#ff8969}
+details,form{padding:14px 0}input:not([type=range]){padding:12px;min-width:0;flex:1;border:1px solid #555;border-radius:7px}
+#loc-results{max-height:230px;overflow:auto;overscroll-behavior:contain}.loc-result{padding:10px;border-bottom:1px solid #414548;cursor:pointer}
+.loc-result-sub,#status{font-size:13px;color:var(--muted)}#status:not(:empty){margin:12px 0}
+@media(max-width:980px){
+ #world{aspect-ratio:1.88;min-height:395px}.price{font-size:70px}.price small{font-size:14px}
+ #info{width:43%}.presets button{padding:8px 5px}#calc{gap:2%;grid-template-columns:1fr 1.25fr .75fr;padding:20px 2%}.track{gap:4px}
+}
+@media(max-width:760px){
+ main{width:100%;padding:0 12px 25px}header{height:62px}.logo{font-size:21px;gap:6px}.logo i{width:25px;height:15px}.logo span,.controls span,.caption{display:none}
+ nav,.controls{gap:10px;font-size:12px}.controls{margin-right:10px;padding-right:10px}.controls button{width:24px;justify-content:center}
+ .tag{font-size:10px}nav a{padding:6px}
+ #world{display:block;min-height:0;aspect-ratio:auto;background:#11171d}
+ .scene{position:relative;aspect-ratio:1.5;height:auto}.scene{--x:73%;--y:50%}
+ .scene:after{background:linear-gradient(0deg,#11171d,transparent 22%)}
+ #info{margin:-4% 0 0;padding:0 16px 14px;width:auto;min-height:116px}
+ .pick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 9px;align-items:center}
+ .rank{font-size:10px;grid-column:1/-1}
+ .price{grid-column:2;grid-row:2/4;font-size:clamp(43px,11vw,65px);margin:0}
+ .price small{font-size:11px;margin-left:5px}.pick h1{font-size:23px;margin-top:3px}.pick .sub{font-size:13px;margin-top:0}
+ .switch{left:auto;right:16px;bottom:15px;gap:6px}.switch button{width:34px;height:34px;font-size:19px}
+ .pick .action{margin-top:12px;justify-self:start;padding:11px 13px;font-size:13px;grid-column:1/-1}
+ #meter{min-height:132px;padding-top:10px}
+ #calc{grid-template-columns:1fr 1fr;gap:16px;padding:17px 15px;margin-bottom:24px}
+ .slider{grid-area:2/1/3/3;border-top:1px solid var(--edge);padding-top:12px}
+ .amount{justify-content:space-between}.tiny{font-size:11px}
+ #liters{font-size:11px}#km{font-size:29px}#refuel{padding:11px 7px;gap:6px;font-size:14px}
+ .rows{grid-template-columns:1fr}.row{padding:13px 9px;gap:8px}.row b{font-size:19px}.title{padding-bottom:10px}h2{font-size:22px}.tabs button{font-size:12px;padding:7px}
+}
+@media(max-width:370px){.logo i,.tag{display:none}.switch{right:10px}.switch button{width:30px;height:30px}#stage{min-width:48px}.price{font-size:37px}.pick h1{font-size:20px}#info{padding-inline:11px}.track{font-size:10px}}
+@media(max-width:760px){#calc .tiny{font-size:10px;letter-spacing:.03em}#calc .tiny b{white-space:nowrap}#liters{line-height:1.55}.amount{align-items:center}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#weather{display:inline-flex;align-items:center;color:#e3eaf1;font-size:13px;white-space:nowrap;gap:4px}
+#rain{opacity:.82}
+.scene img.sunlit{opacity:0;transition:opacity 1s ease}
+.day .scene img.sunlit.ready{opacity:1}
+.scene img{filter:saturate(calc(1 - var(--cloud,0)*.4)) brightness(calc(1 - var(--cloud,0)*.18))}
+.scene:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;transition:opacity 1s;opacity:0;background:linear-gradient(#c5d2e0cc,transparent 70%)}
+.scene:after{z-index:3}
+#rain{z-index:2}
+[data-sky=cloud] .scene:before{opacity:calc(var(--cloud)*.48)}
+[data-sky=fog] .scene:before{opacity:1;background:linear-gradient(#d5dfeaf0,#b8cad599 54%,#b5c3d12b)}
+[data-sky=snow] .scene:before{opacity:.75;background:linear-gradient(#b8d5f399,transparent 55%,#f0f7ff77)}
+[data-sky=rain] .scene:before,[data-sky=storm] .scene:before{opacity:1;background:linear-gradient(#14243988,transparent)}
+[data-sky=storm] .scene img{filter:brightness(.63) saturate(.65)}
+.day .scene:after{background:linear-gradient(90deg,#03070cf0,#05091199 25%,transparent 55%),linear-gradient(0deg,#070d1388,transparent 22%)}
+@media(max-width:760px){
+ #weather{position:absolute;top:10px;right:10px;z-index:5;font-size:12px;padding:6px 9px;background:#070e18b8;border-radius:6px}
+ .day .scene:after{background:linear-gradient(0deg,#11171d,transparent 23%)}
+}
+@media(min-width:761px){#weather{position:absolute;top:7%;left:4%;z-index:5;text-shadow:0 1px 5px #000}}
     .pg-list { display: flex; flex-direction: column; gap: 4px; margin: 0 -6px; }
     .pg-row {
       display: grid; grid-template-columns: 4.2em minmax(0, 1fr) 5.6em; align-items: center; gap: 12px;
@@ -287,187 +160,132 @@
     .pg-delta.best { color: var(--mint); font-family: var(--display); font-weight: 600; }
     .pg-hint { margin-top: 12px; font-size: .78rem; color: var(--steel); }
 
-    /* ── CALCULATOR: FUEL GAUGE ──────────────────────── */
-    .calc { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: center; }
-    @media (max-width: 380px) { .calc { grid-template-columns: 1fr; justify-items: center; } }
-    .gauge { width: 150px; height: 96px; overflow: visible; }
-    .gauge .g-bg { fill: none; stroke: var(--line); stroke-width: 12; stroke-linecap: round; }
-    .gauge .g-fg {
-      fill: none; stroke: url(#gGrad); stroke-width: 12; stroke-linecap: round;
-      stroke-dasharray: 100; stroke-dashoffset: var(--off, 100);
-      transition: stroke-dashoffset .6s var(--ease);
-    }
-    .gauge { cursor: pointer; }
-    .gauge .g-fg { filter: drop-shadow(0 0 4px rgba(255,176,59,.35)); animation: fuelGlow 3s ease-in-out infinite; }
-    @keyframes fuelGlow { 50% { filter: drop-shadow(0 0 9px rgba(255,176,59,.6)); } }
-    .gauge .g-tick { stroke: var(--line2); stroke-width: 2; stroke-linecap: round; }
-    .gauge .g-tick.mid { stroke: var(--steel); }
-    .gauge .needle {
-      transform-origin: 75px 80px; transform: rotate(var(--rot, -90deg));
-      transition: transform .9s cubic-bezier(.3,1.5,.5,1);
-    }
-    .gauge.sweep .needle { transition-duration: .7s; transition-timing-function: cubic-bezier(.5,0,.3,1); }
-    /* a real needle never sits perfectly still */
-    .gauge .needle-idle { transform-origin: 75px 80px; animation: needleIdle 2.8s ease-in-out infinite; }
-    @keyframes needleIdle { 0%,100% { transform: rotate(-1.3deg); } 50% { transform: rotate(1.3deg); } }
-    .gauge.low .g-fg { animation: lowFuel 1s ease-in-out infinite; }
-    @keyframes lowFuel { 50% { opacity: .35; } }
-    .gauge.low .g-e { fill: var(--brake); }
-    .calc-km.bump { animation: bump .35s var(--ease); }
-    @keyframes bump { 40% { transform: scale(1.06); } }
-    .gauge text { font-family: var(--mono); font-size: 10px; fill: var(--steel); font-weight: 700; }
-    .calc-out { display: flex; flex-direction: column; gap: 2px; }
-    .calc-km { font-family: var(--mono); font-weight: 700; font-size: 2rem; letter-spacing: -.03em; color: var(--sodium); line-height: 1.05; }
-    .calc-km small { font-size: .5em; color: var(--cream2); margin-left: 2px; }
-    .calc-sub { font-size: .86rem; color: var(--cream2); }
-    .calc-sub b { font-family: var(--mono); color: var(--cream); font-weight: 700; }
-    .slider-row { margin-top: 18px; display: flex; align-items: center; gap: 14px; }
-    .euro-val { font-family: var(--mono); font-weight: 700; font-size: 1.3rem; min-width: 4.2ch; text-align: right; }
-    input[type=range] {
-      -webkit-appearance: none; appearance: none; flex: 1; height: 32px; background: transparent; cursor: pointer;
-    }
-    input[type=range]::-webkit-slider-runnable-track {
-      height: 6px; border-radius: 6px;
-      background: linear-gradient(90deg, var(--sodium) var(--p, 20%), var(--line) var(--p, 20%));
-    }
-    input[type=range]::-moz-range-track { height: 6px; border-radius: 6px; background: var(--line); }
-    input[type=range]::-moz-range-progress { height: 6px; border-radius: 6px; background: var(--sodium); }
-    input[type=range]::-webkit-slider-thumb {
-      -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%;
-      background: var(--cream); border: 4px solid var(--sodium); box-shadow: 0 0 16px var(--sodium-g);
-    }
-    input[type=range]::-moz-range-thumb {
-      width: 16px; height: 16px; border-radius: 50%;
-      background: var(--cream); border: 4px solid var(--sodium); box-shadow: 0 0 16px var(--sodium-g);
-    }
-    .chips { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
-    .chip {
-      padding: 6px 12px; border-radius: 999px; font-size: .82rem; font-weight: 600;
-      background: var(--panel2); border: 1px solid var(--line); color: var(--cream2);
-      transition: all .15s;
-    }
-    .chip:hover { color: var(--cream); border-color: var(--line2); }
-    .chip.on { color: #1a1206; background: var(--sodium); border-color: var(--sodium); }
 
-    /* ── LOCATION ────────────────────────────────────── */
-    .loc-row { display: flex; flex-wrap: wrap; gap: 8px; }
-    .loc-inp {
-      flex: 1; min-width: 0; padding: 12px 14px;
-      background: var(--asphalt); border: 1px solid var(--line); border-radius: var(--r2);
-      color: var(--cream); font-size: 1rem; outline: none;
-      transition: border-color .15s, box-shadow .15s;
-    }
-    .loc-inp::placeholder { color: var(--steel); }
-    .loc-inp:focus { border-color: var(--sodium); box-shadow: 0 0 0 4px rgba(255,176,59,.12); }
-    .loc-gps {
-      display: flex; align-items: center; gap: 6px; padding: 0 14px;
-      border: 1px solid var(--line); border-radius: var(--r2);
-      background: var(--asphalt); color: var(--cream2); font-size: .85rem; font-weight: 600;
-      transition: all .15s;
-    }
-    .loc-gps.active { background: var(--sodium); border-color: var(--sodium); color: #1a1206; }
-    .loc-results {
-      flex: 0 0 100%;
-      background: var(--panel2); border: 1px solid var(--line2); border-radius: var(--r2);
-      max-height: 280px; overflow-y: auto; overscroll-behavior: contain;
-      animation: dropIn .2s var(--ease);
-    }
-    @keyframes dropIn { from { opacity: 0; transform: translateY(-4px); } }
-    .loc-results:empty { display: none; }
-    .loc-result { padding: 11px 14px; cursor: pointer; border-bottom: 1px solid var(--line); }
-    .loc-result:last-child { border-bottom: none; }
-    .loc-result:hover { background: var(--panel); color: var(--sodium); }
-    .loc-result-sub { font-size: .78rem; color: var(--steel); margin-top: 2px; }
-
-    /* ── STATION LIST ────────────────────────────────── */
-    .list { display: flex; flex-direction: column; gap: 6px; margin: 0 -6px; }
-    .row {
-      position: relative; width: 100%; text-align: left;
-      display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px;
-      padding: 12px 10px 14px; border-radius: 14px;
-      transition: background .15s;
-      animation: rowIn .5s var(--ease) both; animation-delay: calc(var(--n) * 40ms + .15s);
-    }
-    .row:hover { background: rgba(255,255,255,.03); }
-    .row.flash { animation: flash 1.4s var(--ease); }
-    @keyframes rowIn { from { opacity: 0; transform: translateX(-10px); } }
-    @keyframes flash { 0%, 40% { background: rgba(255,176,59,.16); } 100% { background: transparent; } }
-    .row-rank { font-family: var(--mono); font-size: .8rem; font-weight: 700; color: var(--steel); text-align: center; }
-    .row:first-child .row-rank { color: var(--mint); }
-    .row-main { min-width: 0; display: block; }
-    .row-right { display: flex; flex-direction: column; align-items: flex-end; }
-    .row-name { display: block; font-weight: 650; font-size: .98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .row-meta { margin-top: 2px; display: flex; gap: 10px; font-size: .8rem; color: var(--steel); min-width: 0; }
-    .row-meta .km { font-family: var(--mono); color: var(--cream2); flex-shrink: 0; }
-    .row-meta .addr { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .row-right { text-align: right; }
-    .row-price { font-family: var(--mono); font-weight: 700; font-size: 1.2rem; letter-spacing: -.02em; }
-    .row-price sup { font-size: .55em; color: var(--cream2); }
-    .row:first-child .row-price { color: var(--mint); }
-    .row-delta { font-family: var(--mono); font-size: .74rem; color: var(--steel); display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
-    .row-delta.up { color: var(--brake); }
-    .row-delta.down { color: var(--mint); }
-    .row-bar {
-      grid-column: 2 / 4; height: 3px; border-radius: 3px; background: var(--line); overflow: hidden;
-    }
-    .row-bar i {
-      display: block; height: 100%; width: var(--w); border-radius: 3px;
-      background: linear-gradient(90deg, var(--mint), var(--c));
-      transform-origin: left; animation: barGrow .9s var(--ease) both; animation-delay: calc(var(--n) * 40ms + .3s);
-    }
-    @keyframes barGrow { from { transform: scaleX(0); } }
-    .row.closed { opacity: .5; }
-    .row.closed .row-price { text-decoration: line-through; text-decoration-thickness: 1px; }
-
-    /* ── SETUP / STATES ──────────────────────────────── */
-    .setup { max-width: 420px; margin: 0 auto; padding: 72px 20px; }
-    .setup h1 { font-size: 2.6rem; font-weight: 800; letter-spacing: -.035em; line-height: 1.02; margin-top: 26px; }
-    .setup p { color: var(--cream2); font-size: 1rem; line-height: 1.55; margin: 14px 0 26px; }
-    .setup label { display: block; font-size: .86rem; font-weight: 600; margin-bottom: 8px; }
-    .key-inp {
-      width: 100%; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r2);
-      color: var(--cream); font-family: var(--mono); font-size: .88rem; outline: none;
-    }
-    .key-inp:focus { border-color: var(--sodium); box-shadow: 0 0 0 4px rgba(255,176,59,.12); }
-    .key-btn {
-      margin-top: 12px; width: 100%; padding: 15px; border-radius: var(--r2);
-      background: var(--sodium); color: #1a1206; font-weight: 700; font-size: 1rem;
-      box-shadow: 0 10px 30px -10px var(--sodium-g);
-    }
-    .setup .hint { margin-top: 14px; font-size: .84rem; color: var(--steel); }
-    .setup .hint a { color: var(--sodium); }
-    .skel {
-      border-radius: 24px; height: 340px;
-      background: linear-gradient(90deg, var(--panel) 25%, var(--panel2) 50%, var(--panel) 75%);
-      background-size: 200% 100%; animation: shimmer 1.5s infinite;
-    }
-    @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-    .notice { padding: 14px 16px; border-radius: var(--r2); font-size: .9rem; line-height: 1.45; }
-    .notice.err { background: rgba(255,107,91,.1); border: 1px solid rgba(255,107,91,.3); }
-    .notice.empty { background: var(--panel); border: 1px solid var(--line); color: var(--cream2); }
-
-    /* ── ENTRANCE ────────────────────────────────────── */
-    .page > * { animation: fadeUp .6s var(--ease) both; }
-    .page > *:nth-child(2) { animation-delay: .08s; }
-    .page > *:nth-child(3) { animation-delay: .16s; }
-    .page > *:nth-child(4) { animation-delay: .24s; }
-    .page > *:nth-child(n+5) { animation-delay: .32s; }
-    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation: none !important; transition: none !important; }
-    }
-  </style>
-</head>
-<body>
-<div id="ptr">
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.22-8.56"/><polyline points="21 4 21 10 15 10"/></svg>
-  <span id="ptr-text">Ziehen</span>
+:root{--steel:var(--muted);--mint:#78e1be;--brake:#fc8b7b;--display:inherit;--ease:ease-out}
+#ptr{position:fixed;inset:0 0 auto;z-index:10;background:#15191e;color:#ff916a;text-align:center;line-height:42px;height:0;overflow:hidden}
+body{overscroll-behavior-y:contain}
+#setup{font-size:14px}#setup details{flex:1;min-width:0;padding:0}
+#setup summary{padding:10px 0}
+#setup .location{display:flex;align-items:baseline;gap:12px}
+#setup .keyedit{font-size:13px;color:var(--muted);white-space:nowrap}
+#setup form{display:flex;gap:8px;align-items:stretch}
+#setup input{width:100%;font-size:16px}
+#setup .register{display:inline-block;color:#ff936b;margin-bottom:12px}
+#setup .loc-result{width:100%;display:block;text-align:left}
+#status{margin-top:5px}
+#spread{margin-top:32px}
+.card-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.card-head p,footer{font-size:13px;color:var(--muted)}
+footer{margin-top:30px;padding:18px 0;border-top:1px solid var(--edge);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+footer a{text-decoration:underline;text-underline-offset:3px}
+.station-line{display:flex;min-width:0;align-items:center;border-top:1px solid var(--edge)}
+.station-line .row{flex:1;border:none;position:relative;padding-left:9px;gap:8px}
+.station-line .row strong{flex:1;min-width:0}
+.station-line .row small{text-overflow:ellipsis;overflow:hidden}
+.station-line .row b{text-align:right;font-size:19px}
+.station-line .row b small{color:var(--muted);font:500 11px var(--mono);margin-top:4px;letter-spacing:0}
+.station-line .row b .down{color:var(--mint)}.station-line .row b .up{color:var(--brake)}
+.costbar{position:absolute;height:2px;bottom:2px;left:42px;width:calc((100% - 130px)*var(--percent));background:var(--color)}
+.map{display:grid;place-items:center;min-width:36px;height:44px;color:#ff9068}
+.map svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.75}
+.closed{opacity:.84}.closed .row:disabled{opacity:.85}.closed .row{cursor:default}
+.flash{animation:flash 1.4s ease-out}
+@keyframes flash{from{background:#ff71374a}}
+@keyframes barGrow{from{transform:scaleX(0)}}
+.reload{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.reload i{width:20px;height:20px;border-radius:50%;background:conic-gradient(var(--hot) var(--left),#444 0);mask:radial-gradient(transparent 51%,black 54%)}
+#saving{font-size:13px;margin:12px 0;color:var(--mint)}
+#saving:empty{display:none}
+@media(max-width:760px){.pg-row{gap:6px;grid-template-columns:3.6em minmax(0,1fr) 4.8em}.pg-delta{font-size:11px}.reload{font-size:0;gap:0}.reload{position:relative}.reload:after{content:"↻";position:absolute;inset:0;display:grid;place-items:center;font-size:15px}.reload i{width:27px;height:27px}.station-line .row{padding-right:4px}.badge{width:19px}.station-line .row b{font-size:17px}.map{min-width:32px}#setup form .action{padding:10px}}
+@media(max-width:380px){#setup .location{flex-wrap:wrap}#setup details{flex-basis:100%}#setup .keyedit{margin-top:-10px}}
+</style></head>
+<body><div id="ptr"><span id="ptr-text">Ziehen</span></div><main>
+<header><div class="logo"><i></i>TANK<span>Mokka 2025</span></div>
+<div class="controls">
+<button id="sound" aria-pressed="false" aria-label="Ton umschalten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 9h4l6-5v16l-6-5H3zM17 8q4 4 0 8m3-11q6 7 0 14"/></svg><span>Ton</span></button></div><nav id="nav"></nav></header>
+<div id="setup"></div><div id="status"></div>
+<section id="world">
+<a id="weather" href="https://open-meteo.com/" target="_blank" rel="noopener" aria-live="polite">Wetter …</a>
+<div class="scene">
+  <div class="shot">
+    <img src="mokka-2025/station.webp" alt="Schwarzer Opel Mokka 2025 an der Tankstelle">
+    <img class="sunlit" data-day="mokka-2025/station-day.webp" alt="">
+    <svg class="plate" viewBox="0 0 1672 941" aria-hidden="true">
+      <defs>
+        <linearGradient id="euro" x2="1" y2="1">
+          <stop stop-color="#21498a"/><stop offset="1" stop-color="#102f64"/>
+        </linearGradient>
+        <radialGradient id="lamp">
+          <stop stop-color="#ffebce" stop-opacity=".44"/><stop offset="1" stop-color="#f8c593" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="rim" x2="0" y2="1">
+          <stop stop-color="#080c10" stop-opacity=".38"/><stop offset=".18" stop-color="#ffffff" stop-opacity=".05"/>
+          <stop offset=".85" stop-color="#ffffff" stop-opacity=".02"/><stop offset="1" stop-color="#121319" stop-opacity=".38"/>
+        </linearGradient>
+        <filter id="lens" x="-4%" y="-10%" width="108%" height="120%" color-interpolation-filters="sRGB">
+          <feGaussianBlur stdDeviation="1.25"/>
+        </filter>
+        <g id="letters" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="currentColor">
+          <path d="M0 0H10V28H34V0H44V70H34V39H10V70H0Z"/>
+          <path transform="translate(111)" d="M0 70V0H10L22 30L34 0H44V70H34V23L25 46H19L10 23V70Z"/>
+          <path transform="translate(170)" d="M0 0H11V59H40V70H0Z"/>
+          <path transform="translate(243)" d="M24 0H35L11 44H27V29H37V44H43V54H37V70H27V54H0V44Z"/>
+          <path transform="translate(300)" d="M1 0H39V10L23 29Q40 30 40 46V53Q40 70 23 70H15Q1 69 0 54L10 52Q11 60 18 60H22Q30 60 30 52V47Q30 39 22 39H13V30L29 10H11V16H1Z"/>
+          <path transform="translate(357)" d="M0 15L15 0H26V60H39V70H0V60H15V14L4 25H0Z"/>
+        </g>
+        <g id="registration" aria-label="H ML 431">
+          <rect x="1" y="1" width="518" height="108" rx="8" fill="#d2d7d4" fill-opacity=".29" stroke="#18181a" stroke-width="4"/>
+          <path d="M10 3H47V107H10Q3 107 3 100V10Q3 3 10 3" fill="url(#euro)"/>
+          <circle cx="25" cy="33" r="13.5" fill="none" stroke="#f8ca51" stroke-width="3.5" stroke-dasharray="3.25 3.819"/>
+          <path d="M18 65H25Q34 65 34 74V78Q34 87 25 87H18ZM22 69V83H25Q30 83 30 78V74Q30 69 25 69Z" fill="#d5dde5" fill-rule="evenodd"/>
+          <g transform="translate(83 18)">
+            <use href="#letters" y="2.8" x=".7" color="#f4f3ea" opacity=".58"/>
+            <use href="#letters" color="#151619"/>
+          </g>
+          <g transform="translate(160 74)">
+            <circle r="22" fill="#c6cbcd" stroke="#575b5c" stroke-width="2"/>
+            <circle r="17" stroke="#5d666f" stroke-width="4" stroke-dasharray="1.7 2" fill="none"/>
+            <path d="M-9-11H9V2Q9 9 0 12Q-9 9-9 2Z" fill="#9d3849"/>
+            <path d="M-6-4L-1-8L-2-3L5-1L6 5L2 2L-3 1L-5 5L-4-1Z" fill="#dedfd3"/>
+          </g>
+          <rect x="2" y="2" width="516" height="106" rx="7" fill="url(#rim)"/>
+        </g>
+        <g id="rearPlate" filter="url(#lens)">
+          <use href="#registration"/>
+          <circle cx="160" cy="24" r="17" fill="#789dbe" stroke="#565960" stroke-width="2"/>
+          <circle cx="160" cy="24" r="12" stroke="#374451" stroke-width="6" stroke-dasharray="1.8 4.48" fill="none"/>
+          <circle cx="160" cy="24" r="4" fill="#435561"/>
+          <ellipse cx="145" cy="11" rx="101" ry="73" fill="url(#lamp)"/>
+          <ellipse cx="414" cy="12" rx="97" ry="69" fill="url(#lamp)"/>
+        </g>
+      </defs>
+      <use href="#rearPlate" transform="matrix(.224 .005 -.049 .281 665 569)"/>
+    </svg>
+  </div>
+  <div class="shot drive">
+    <img src="mokka-2025/drive.webp" alt="">
+    <img class="sunlit" data-day="mokka-2025/drive-day.webp" alt="">
+    <svg class="plate" viewBox="0 0 1672 941" aria-hidden="true">
+      <use href="#registration" filter="url(#lens)" transform="matrix(.307 .010 0 .389 560 532)"/>
+    </svg>
+  </div>
+  <div class="shot fuel"><img src="mokka-2025/fuel.webp" alt=""><img class="sunlit" data-day="mokka-2025/fuel-day.webp" alt=""></div>
+  <canvas id="rain" aria-hidden="true"></canvas>
 </div>
-<div id="app"></div>
-
+<div id="info" aria-live="polite"></div>
+<div class="switch"><button aria-label="Vorige Station" onclick="selectStation(current-1)">←</button><span id="stage"></span><button aria-label="Nächste Station" onclick="selectStation(current+1)">→</button></div>
+<div class="caption" id="caption">Mokka 2025 &nbsp; / &nbsp; 01</div></section>
+<div id="saving"></div><section id="calc">
+<div><span class="tiny">Reichweite · <b>Opel Mokka</b></span><strong id="km"></strong><p class="sub" id="liters"></p></div>
+<div class="slider"><div class="amount"><span class="tiny">Tankbudget</span><output id="cash"></output></div><input id="amount" type="range" min="5" max="100" step="1" value="40" aria-label="Betrag" oninput="budget(+this.value)">
+<div class="presets"><button data-val="20">20 €</button><button data-val="40">40 €</button><button data-val="60">60 €</button><button data-val="0">Volltank</button></div></div>
+<div><div class="track">E<div><div id="fill"></div></div>F <span id="level"></span></div>
+<button id="refuel" class="action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 21V4q0-2 2-2h8v19M1 21h14M3 10h10m0 3h2q2 0 2 2v2a2 2 0 004 0V8l-4-4M18 6v3h3"/></svg><span>Tanken</span></button></div>
+</section>
+<section><div class="title"><h2>Stationen</h2><div class="tabs" id="tabs"></div></div><div class="rows" id="rows"></div></section><section id="spread"></section>
+<footer><a href="./klassik.html">Klassik · LED & Tankanzeige</a><a href="https://creativecommons.tankerkoenig.de/" target="_blank" rel="noopener">Tankerkönig</a><a href="https://open-meteo.com/" target="_blank" rel="noopener">Wetter · Open-Meteo</a></footer></main>
 <script>
-/* ── Keys ────────────────────────────────────────── */
+const demo = new URLSearchParams(location.search).has('demo');
 const LS = { key:'t_key', radius:'t_radius', cache:'t_cache', gps:'t_gps', loc:'t_loc' };
 const FALLBACK = { lat: 52.3759, lng: 9.7320, city: 'Hannover' };
 const RADII    = [3, 5, 10];
@@ -477,7 +295,7 @@ const REFRESH_MS = 5 * 60 * 1000;
 
 /* ── Helpers ─────────────────────────────────────── */
 function lsGet(k, d='')   { try { return localStorage.getItem(k) ?? d; } catch { return d; } }
-function lsSet(k, v)      { try { localStorage.setItem(k, String(v)); } catch {} }
+function lsSet(k, v)      { if (demo) return; try { localStorage.setItem(k, String(v)); } catch {} }
 function lsJson(k, d)     { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
 function lsJsonSet(k, v)  { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 
@@ -485,12 +303,6 @@ function num(p)   { return p && p > 0 ? p : null; }
 function de(n, d) { return n.toFixed(d).replace('.', ','); }
 function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
 function mapsUrl(s) { return `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`; }
-function openMaps(i) { const s = sortedStations()[i]; if (s) window.open(mapsUrl(s), '_blank'); }
-function splitPrice(p) {
-  if (!num(p)) return null;
-  const s = p.toFixed(3);
-  return { main: s.slice(0, -1).replace('.', ','), sup: s.slice(-1) };
-}
 function ago(d) {
   if (!d) return '';
   const m = Math.floor((Date.now() - d.getTime()) / 60000);
@@ -498,18 +310,9 @@ function ago(d) {
   if (m < 60) return `vor ${m} Min aktualisiert`;
   return `um ${d.toLocaleTimeString('de-DE', { hour:'2-digit', minute:'2-digit' })} aktualisiert`;
 }
-/* price → colour on the mint → amber → red scale */
-function priceColor(t) {
-  const stops = [[79,224,176],[255,176,59],[255,107,91]];
-  const x = Math.max(0, Math.min(1, t)) * 2, i = Math.min(1, Math.floor(x)), f = x - i;
-  const c = stops[i].map((v, k) => Math.round(v + (stops[i+1][k] - v) * f));
-  return `rgb(${c.join(',')})`;
-}
-
-/* ── State ───────────────────────────────────────── */
-const cached = lsJson(LS.cache, null);
+const cached = demo ? null : lsJson(LS.cache, null);
 let st = {
-  key:        lsGet(LS.key),
+  key:        demo ? '' : lsGet(LS.key),
   radius:     parseInt(lsGet(LS.radius, '10')) || 10,
   useGps:     lsGet(LS.gps) === '1',
   gpsPos:     null,
@@ -518,7 +321,7 @@ let st = {
   stations:   cached?.stations || [],
   updated:    cached?.ts ? new Date(cached.ts) : null,
   prevPrices: {},
-  euros:      parseInt(lsGet('t_euros', '20')) || 20,
+  euros:      demo ? 40 : parseInt(lsGet('t_euros', '20')) || 20,
   loading:    false,
   error:      null,
   shownLed:   null,   // last price string shown on the pylon (for the rolling digits)
@@ -526,17 +329,13 @@ let st = {
 
 /* ── Sort + Cheapest ─────────────────────────────── */
 function sortedStations() {
-  return [...st.stations].sort((a, b) => {
+  return st.stations.filter(s => !demo || s.dist <= st.radius).sort((a, b) => {
+    const priority = s => !s.isOpen ? 2 : num(s[FUEL]) ? 0 : 1;
+    if (priority(a) !== priority(b)) return priority(a) - priority(b);
     const pa = num(a[FUEL]) || 9999, pb = num(b[FUEL]) || 9999;
     return pa !== pb ? pa - pb : (a.dist || 0) - (b.dist || 0);
   }).slice(0, 12);
 }
-function cheapestOf(list) {
-  const ps = list.filter(s => s.isOpen).map(s => num(s[FUEL])).filter(Boolean);
-  return ps.length ? Math.min(...ps) : null;
-}
-
-/* ── Location ────────────────────────────────────── */
 async function getIpLoc() {
   if (st.ipLoc) return { lat: st.ipLoc.lat, lng: st.ipLoc.lng };
   try {
@@ -550,12 +349,12 @@ async function getIpLoc() {
   return null;
 }
 async function getPos() {
-  if (st.useGps) {
-    if (st.gpsPos) return st.gpsPos;
+  if (st.useGps && navigator.geolocation) {
+    if (st.gpsPos && Date.now()-st.gpsAt<240000) return st.gpsPos;
     return new Promise(resolve => {
       navigator.geolocation.getCurrentPosition(
-        p => { st.gpsPos = { lat: p.coords.latitude, lng: p.coords.longitude }; resolve(st.gpsPos); },
-        async () => resolve((await getIpLoc()) || FALLBACK),
+        p => { st.gpsAt=Date.now(); st.gpsPos = { lat: p.coords.latitude, lng: p.coords.longitude }; resolve(st.gpsPos); },
+        async () => {st.gpsPos=null;st.gpsAt=Date.now();resolve((await getIpLoc()) || FALLBACK)},
         { timeout: 8000, maximumAge: 60000 }
       );
     });
@@ -565,14 +364,21 @@ async function getPos() {
 function toggleGps() { st.useGps = !st.useGps; st.gpsPos = null; lsSet(LS.gps, st.useGps ? '1' : '0'); load(); }
 
 /* ── Load ────────────────────────────────────────── */
+let loadVersion=0;
 async function load() {
+  if (demo) { render(); return; }
   if (!st.key) return;
+  const version=++loadVersion;
+  st.lastRequest=Date.now();
   st.loading = true; st.error = null;
   render();
   try {
     const pos  = await getPos();
-    const url  = `https://creativecommons.tankerkoenig.de/json/list.php?lat=${pos.lat}&lng=${pos.lng}&rad=${st.radius}&sort=dist&type=all&apikey=${st.key}`;
-    const data = await fetch(url).then(r => r.json());
+    if(version!==loadVersion)return;
+    weatherFor(pos,pos===st.gpsPos?'GPS':st.ipLoc?.city||FALLBACK.city);
+    const url  = `https://creativecommons.tankerkoenig.de/json/list.php?lat=${pos.lat}&lng=${pos.lng}&rad=${st.radius}&sort=dist&type=all&apikey=${encodeURIComponent(st.key)}`;
+    const data = await fetch(url,{signal:AbortSignal.timeout(15000)}).then(r => r.json());
+    if(version!==loadVersion)return;
     if (!data.ok) throw new Error(data.message || 'API-Fehler');
     const prev = {};
     st.stations.forEach(s => { if (num(s[FUEL])) prev[s.id] = s[FUEL]; });
@@ -580,7 +386,7 @@ async function load() {
     st.stations = data.stations || [];
     st.updated  = new Date();
     lsJsonSet(LS.cache, { stations: st.stations, ts: st.updated.toISOString() });
-  } catch(e) { st.error = e.message; }
+  } catch(e) { if(version!==loadVersion)return; st.error = e.message; }
   st.loading = false;
   render();
 }
@@ -590,6 +396,7 @@ async function searchCities(q) {
   if (q.length < 2) { st.locSearch.results = []; renderLocResults(); return; }
   try {
     const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=20&language=de`).then(r => r.json());
+    if ($('loc-inp')?.value.trim()!==q || document.activeElement!==$('loc-inp')) return;
     const seen = new Set();
     st.locSearch.results = (r.results || []).filter(c => {
       if (c.country_code !== 'DE') return false;
@@ -605,10 +412,10 @@ function renderLocResults() {
   const el = document.getElementById('loc-results');
   if (!el) return;
   el.innerHTML = st.locSearch.results.map((c, i) => `
-    <div class="loc-result" onclick="selectCity(${i})">
+    <button class="loc-result" onclick="selectCity(${i})">
       <div>${escapeHtml(c.name)}</div>
       <div class="loc-result-sub">${escapeHtml([c.admin1, c.country].filter(Boolean).join(', '))}</div>
-    </div>`).join('');
+    </button>`).join('');
 }
 function selectCity(i) {
   const c = st.locSearch.results[i];
@@ -617,88 +424,201 @@ function selectCity(i) {
   st.useGps = false; lsSet(LS.gps, '0');
   lsJsonSet(LS.loc, st.ipLoc);
   st.locSearch = { query: '', results: [], timer: null };
+  $('loc-inp')?.blur();
   load();
 }
 
-/* ── Icons ───────────────────────────────────────── */
-const ICON = {
-  pump: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 22V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v17"/><path d="M2 22h13"/><path d="M6 8h5"/><path d="M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V8.5L18 5"/></svg>',
-  pin:  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 7 8 11.7z"/></svg>',
-  gps:  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><line x1="12" y1="1" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="23"/><line x1="1" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="23" y2="12"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>',
-  refresh:'<svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>',
-  gear: '<svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
-  route:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>',
-  up:   '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>',
-  down: '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>',
+const $=id=>document.getElementById(id);
+let current=0,list=[],full=false;
+const pad=n=>String(n).padStart(2,'0');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const tau=Math.PI*2;
+function randomSource(seed){
+ return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+}
+let audio=null,sound=false,engine=null,tick=-1;
+function note(freq,dur,volume,type='sine'){
+ if(!sound)return;
+ const t=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();
+ osc.type=type;osc.frequency.value=freq;
+ gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(volume,t+.005);
+ gain.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ osc.connect(gain).connect(audio.destination);osc.start();osc.stop(t+dur)
+}
+function rev(){
+ if(!sound||reduce.matches)return;
+ if(engine)engine.stop();
+ const t=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain(),filter=audio.createBiquadFilter();
+ engine=osc;osc.type='sawtooth';filter.frequency.value=440;
+ for(const [offset,hz] of [[0,44],[.48,129],[.58,85],[1.04,166],[1.19,110],[1.45,138],[2,39]])osc.frequency.linearRampToValueAtTime(hz,t+offset);
+ gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.085,t+.15);gain.gain.linearRampToValueAtTime(.06,t+1.4);gain.gain.linearRampToValueAtTime(0,t+2.06);
+ osc.connect(filter).connect(gain).connect(audio.destination);osc.start();osc.stop(t+2.1);
+ osc.onended=()=>{if(engine===osc)engine=null}
+}
+function mute(){
+ sound=false;audio?.suspend();$('sound').setAttribute('aria-pressed','false')
+}
+$('sound').onclick=()=>{
+ if(sound)return mute();
+ audio??=new AudioContext();audio.resume();sound=true;
+ $('sound').setAttribute('aria-pressed','true');note(660,.14,.045)
 };
-
-/* ── Render ──────────────────────────────────────── */
-function render() {
-  document.getElementById('app').innerHTML = st.key ? renderMain() : renderSetup();
-  attach();
-  requestAnimationFrame(() => requestAnimationFrame(animateIn));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)mute()});
+let targetLitres=0,progress=1,fillStart=0,tripTimer,parked=null;
+const world=$('world'),rain=$('rain'),ctx=rain.getContext('2d');
+const random=randomSource(562);
+let last=0;
+const drops=Array.from({length:280},()=>({x:random(),y:random(),z:random()}));
+const weatherInterval=15*60*1000;
+let locationKey='',weatherAt=0,request=null,conditions=null,weatherPlace='';
+function weatherType(code){
+ if(code>=95)return ['storm','Gewitter'];
+ if([71,73,75,77,85,86].includes(code))return ['snow','Schnee'];
+ if(code>=80)return ['rain','Schauer'];
+ if(code>=61)return ['rain','Regen'];
+ if(code>=51)return ['rain','Nieselregen'];
+ if(code>=45)return ['fog','Nebel'];
+ if(code===3)return ['cloud','Bedeckt'];
+ if(code===2)return ['cloud','Wolkig'];
+ return ['clear',code===1?'Leicht bewölkt':'Klar'];
 }
-
-function renderSetup() {
-  return `
-  <div class="setup">
-    <span class="brand">${ICON.pump}Tank</span>
-    <h1>Die günstigste Zapfsäule in deiner Nähe.</h1>
-    <p>Live E10-Preise aus dem Tankerkönig-Netz, sortiert nach Preis. Dafür brauchst du einen kostenlosen API-Key.</p>
-    <label for="kinp">Tankerkönig API-Key</label>
-    <input class="key-inp" id="kinp" type="text" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" spellcheck="false">
-    <button class="key-btn" id="ksave">Preise laden</button>
-    <div class="hint">Noch keinen Key? <a href="https://creativecommons.tankerkoenig.de/" target="_blank" rel="noopener">Hier kostenlos registrieren</a>.</div>
-  </div>`;
+function paintWeather(data){
+ const [type,description]=weatherType(data.weather_code);
+ conditions={type,wind:Math.min(1,(data.wind_speed_10m||0)/55),
+   density:Math.min(1,.17+(data.precipitation||0)*.35+(type==='storm'?.5:0))};
+ const day=!!data.is_day;
+ if(day)document.querySelectorAll('img[data-day]').forEach(img=>{
+   if(!img.hasAttribute('src')){
+     img.onload=()=>img.classList.add('ready');
+     img.src=img.dataset.day
+   }
+ });
+ world.classList.toggle('day',day);
+ world.dataset.sky=type;
+ world.style.setProperty('--cloud',Math.max(0,Math.min(1,(data.cloud_cover||0)/100)));
+ const temp=Math.round(data.temperature_2m)+' °C';
+ const icon={clear:day?'☀':'☾',rain:'☂',cloud:'☁',storm:'ϟ',snow:'❄',fog:'≋'}[type];
+ $('weather').textContent=icon+' '+temp+' · '+description;
+ $('weather').title=weatherPlace+' · '+temp+' · '+description+' · Open-Meteo';
+ ctx.clearRect(0,0,rain.width,rain.height)
 }
-
-/* 7-segment digits */
-const SEGS = { 0:'abcdef', 1:'bc', 2:'abged', 3:'abgcd', 4:'fgbc', 5:'afgcd', 6:'afgedc', 7:'abc', 8:'abcdefg', 9:'abcdfg' };
-// small gaps at the joints, like a real segment display
-const segH = yc => `12,${yc} 17,${yc-5} 43,${yc-5} 48,${yc} 43,${yc+5} 17,${yc+5}`;
-const segV = (xc, y1, y2) => `${xc},${y1+2} ${xc+5},${y1+7} ${xc+5},${y2-7} ${xc},${y2-2} ${xc-5},${y2-7} ${xc-5},${y1+7}`;
-const SEG_GEO = { a: segH(8), g: segH(50), d: segH(92), f: segV(6,10,48), b: segV(54,10,48), e: segV(6,52,90), c: segV(54,52,90) };
-/* renders the digit as it was last shown (so nothing flashes on re-render); animateIn() then lights the target */
-function seg7(target, shown, sm) {
-  const on = SEGS[target], was = shown == null ? '' : SEGS[shown];
-  const keys = Object.keys(SEG_GEO).sort((a, b) => on.includes(a) - on.includes(b)); // lit segments painted last
-  return `<span class="sg${sm ? ' sm' : ''}" data-v="${target}"><svg viewBox="0 0 60 100" aria-hidden="true">${
-    keys.map(k => `<polygon data-s="${k}" points="${SEG_GEO[k]}"${was.includes(k) ? ' class="on"' : ''}/>`).join('')}</svg></span>`;
+async function weatherFor(pos,place){
+ const key=Number(pos.lat).toFixed(2)+','+Number(pos.lng).toFixed(2);
+ weatherPlace=place;
+ if(key===locationKey&&(request||Date.now()-weatherAt<weatherInterval))return;
+ request?.abort();
+ if(key!==locationKey){
+   conditions=null;weatherAt=0;world.dataset.sky='';world.style.removeProperty('--cloud');world.classList.remove('day');
+   ctx.clearRect(0,0,rain.width,rain.height);
+   $('weather').textContent='Wetter …';$('weather').title=place
+ }
+ locationKey=key;
+ const token=request=new AbortController(),timeout=setTimeout(()=>token.abort(),10000);
+ const [latitude,longitude]=key.split(',');
+ const params=new URLSearchParams({latitude,longitude,current:'temperature_2m,weather_code,is_day,wind_speed_10m,cloud_cover,precipitation'});
+ try{
+   const res=await fetch('https://api.open-meteo.com/v1/forecast?'+params,{signal:token.signal,cache:'no-store'});
+   if(!res.ok)throw Error('Weather HTTP '+res.status);
+   const {current}=await res.json();
+   if(request!==token)return;
+   if(!Number.isFinite(current?.weather_code)||!Number.isFinite(current.temperature_2m)||![0,1].includes(current.is_day))throw Error('Weather data');
+   weatherAt=Date.now();paintWeather(current)
+ }catch{
+   if(request!==token)return;
+   if(conditions&&Date.now()-weatherAt<3600000){
+     $('weather').textContent=$('weather').textContent.split(' · alt')[0]+' · alt';
+   }else{
+     conditions=null;world.dataset.sky='';world.style.removeProperty('--cloud');world.classList.remove('day');
+     ctx.clearRect(0,0,rain.width,rain.height);
+     $('weather').textContent='Wetter offline';$('weather').title=place
+   }
+ }finally{clearTimeout(timeout);if(request===token)request=null}
 }
-function seg7Price(sp) {
-  const d = sp.main.replace(',', '') + sp.sup, s = st.shownLed;
-  const at = i => (s && s[i] != null ? s[i] : null);
-  return `<div class="seg7">${seg7(d[0], at(0))}<svg class="comma" viewBox="0 0 14 100" aria-hidden="true"><circle class="on" cx="7" cy="90" r="6"/></svg>${seg7(d[1], at(1))}${seg7(d[2], at(2))}${seg7(d[3], at(3), true)}</div>`;
+function refreshWeather(){
+ if(document.hidden)return;
+ if(!demo&&st.key&&!st.loading&&st.updated&&Date.now()-st.updated.getTime()>=REFRESH_MS&&document.visibilityState==="visible"&&Date.now()-(st.lastRequest||0)>=REFRESH_MS){load();return}
+ if(!locationKey)return;
+ const [lat,lng]=locationKey.split(',');
+ weatherFor({lat,lng},weatherPlace)
 }
-
-function renderHero(top, minPrice, avg, idx) {
-  const sp = splitPrice(top[FUEL]);
-  const saving = avg && minPrice ? (avg - minPrice) * CAR.tank : 0;
-  const brand = top.brand || top.name || 'Tankstelle';
-  return `
-  <section class="pylon" onclick="openMaps(${idx})" role="link" aria-label="Route zu ${escapeHtml(top.name || brand)}">
-    <div class="pylon-top">
-      <span class="pylon-brand">${escapeHtml(brand)}</span>
-      <span class="badge ${top.isOpen ? 'open' : 'closed'}">${top.isOpen ? 'geöffnet' : 'geschlossen'}</span>
-    </div>
-    <div class="led">
-      <span class="scan"></span>
-      <span class="led-fuel">E10</span>
-      <div class="led-price" role="img" aria-label="${sp ? sp.main + sp.sup : ''} Euro pro Liter">
-        ${sp ? seg7Price(sp) : '–'}
-      </div>
-      <span class="led-eur">€/L</span>
-    </div>
-    <div class="pylon-info">
-      <div class="pylon-name">${escapeHtml(top.name || brand)}</div>
-      <div class="pylon-addr">${escapeHtml([top.street && (top.street + (top.houseNumber ? ' ' + top.houseNumber : '')), top.place].filter(Boolean).join(', '))}</div>
-    </div>
-    ${saving >= 0.5 ? `<div class="save">Hier sparst du <strong>${de(saving, 2)} €</strong> pro Tankfüllung gegenüber dem Schnitt.</div>` : ''}
-    <div class="pylon-foot">
-      <span class="pylon-dist">${top.dist ? de(top.dist, 1) + ' km entfernt' : ''}</span>
-      <span class="go">${ICON.route}Route starten</span>
-    </div>
-  </section>`;
+setInterval(refreshWeather,60000);
+document.addEventListener('visibilitychange',refreshWeather);
+new ResizeObserver(()=>{
+ rain.width=rain.clientWidth*1.5;rain.height=rain.clientHeight*1.5
+}).observe(rain);
+reduce.addEventListener('change',()=>ctx.clearRect(0,0,rain.width,rain.height));
+function shower(dt){
+ const w=rain.width,h=rain.height,fast=world.classList.contains('driving');
+ ctx.clearRect(0,0,w,h);
+ const snow=conditions.type==='snow';
+ const count=Math.floor(drops.length*conditions.density);
+ for(let i=0;i<count;i++){
+  const d=drops[i],v=(.35+d.z)*dt;
+  d.x=(d.x+v*(fast?1.4:.035+conditions.wind*.4)+(snow?.0007*Math.sin(d.y*11+i):0)+1)%1;
+  d.y=(d.y+v*(snow?.17:.85))%1.1;
+  const x=d.x*w,y=d.y*h;
+  ctx.beginPath();
+  if(snow){
+    ctx.arc(x,y,.8+2.7*d.z,0,tau);ctx.fillStyle='rgba(255,255,255,'+(.45+.5*d.z)+')';ctx.fill()
+  }else{
+    ctx.moveTo(x,y);ctx.lineTo(x-(fast?38:1+conditions.wind*8)*d.z,y-17*d.z);
+    ctx.strokeStyle='rgba(198,226,255,'+(.15+.45*d.z)+')';ctx.lineWidth=.6+d.z;ctx.stroke()
+  }
+ }
+}
+function gauge(){
+ $('km').textContent=Math.round(targetLitres*progress/CAR.consumption*100)+' km';
+ $('liters').textContent=de(targetLitres*progress,1)+' L E10 · 7,0 L/100 km';
+ if(list.length)$('liters').textContent+=' · Volltank '+de(CAR.tank*list[current].e10,2)+' €';
+ const pct=targetLitres*progress/CAR.tank*100;
+ $('level').textContent=Math.round(pct)+'%';$('fill').style.width=pct+'%';
+ $('refuel').querySelector('span').textContent=fillStart?'Stopp':'Tanken';
+ if(fillStart&&$('volume')){
+  $('volume').textContent=de(targetLitres*progress,2)+' L';
+  $('sum').textContent=de(targetLitres*progress*list[current].e10,2)+' €'
+ }
+}
+function stopFill(){
+ fillStart=0;progress=1;world.classList.remove('fueling');gauge();
+ if(!world.classList.contains('driving'))$('caption').textContent='Mokka 2025 / 01'
+}
+function stopTrip(){
+ clearTimeout(tripTimer);world.classList.remove('driving');$('caption').textContent='Mokka 2025 / 01';
+ if(engine)engine.stop()
+}
+function drive(){
+ stopTrip();stopFill();
+ const next=list[current];
+ if(next&&parked&&parked.id!==next.id&&!reduce.matches){
+  world.classList.add('driving');$('caption').textContent='Unterwegs / 02';rev();
+  tripTimer=setTimeout(stopTrip,2250)
+ }
+ parked=next;$('stage').textContent=next?pad(current+1)+' / '+pad(list.length):'—'
+}
+$('refuel').onclick=()=>{
+ if(!list.length||fillStart)return stopFill();
+ stopTrip();fillStart=performance.now();progress=0;
+ world.classList.add('fueling');$('caption').textContent='Tankstopp / 03';gauge();
+ if(world.getBoundingClientRect().top<0)world.scrollIntoView({block:'start'})
+};
+function animate(t){
+ requestAnimationFrame(animate);
+ if(document.hidden||t-last<32)return;
+ const dt=Math.min(.05,(t-last)/1000);last=t;
+ if(!reduce.matches && conditions && ['rain','snow','storm'].includes(conditions.type)&&world.getBoundingClientRect().bottom>0)shower(dt);
+ if(fillStart){
+  progress=Math.min(1,(t-fillStart)/3800);gauge();
+  const n=Math.floor(progress*24);
+  if(n!==tick){tick=n;note(325+n*15,.04,.022,'triangle')}
+  if(t-fillStart>=4750){stopFill();note(880,.28,.035)}
+ }
+}
+requestAnimationFrame(animate);
+function priceColor(t) {
+  const stops = [[79,224,176],[255,176,59],[255,107,91]];
+  const x = Math.max(0, Math.min(1, t)) * 2, i = Math.min(1, Math.floor(x)), f = x - i;
+  const c = stops[i].map((v, k) => Math.round(v + (stops[i+1][k] - v) * f));
+  return `rgb(${c.join(',')})`;
 }
 
 function renderSpread(list) {
@@ -747,286 +667,34 @@ function focusRow(i) {
   el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
 }
 
-function calcValues(minPrice) {
-  const liters = minPrice ? st.euros / minPrice : null;
-  return {
-    liters,
-    km: liters ? Math.round(liters / CAR.consumption * 100) : null,
-    pct: liters ? Math.min(1, liters / CAR.tank) : 0,
-    full: minPrice ? Math.ceil(CAR.tank * minPrice) : null,
-  };
-}
-function renderCalc(minPrice) {
-  const v = calcValues(minPrice);
-  const chips = [20, 40, 60];
-  return `
-  <div class="card">
-    <div class="card-head">
-      <h2>Wie weit komme ich?</h2>
-      <p>${CAR.name}, ${de(CAR.consumption, 1)} L/100 km</p>
-    </div>
-    <div class="calc">
-      <svg class="gauge" id="gauge" viewBox="0 0 150 96" role="button" aria-label="Tankanzeige, tippen zum Testlauf">
-        <defs><linearGradient id="gGrad" x1="0" x2="1"><stop offset="0" stop-color="#ff6b5b"/><stop offset=".45" stop-color="#ffb03b"/><stop offset="1" stop-color="#4fe0b0"/></linearGradient></defs>
-        <path class="g-bg" d="M15 80 A60 60 0 0 1 135 80" pathLength="100"/>
-        <path class="g-fg" id="g-fg" d="M15 80 A60 60 0 0 1 135 80" pathLength="100"/>
-        ${[0, .25, .5, .75, 1].map(t => {
-          const a = Math.PI * (1 - t), c = Math.cos(a), s = Math.sin(a);
-          return `<line class="g-tick${t === .5 ? ' mid' : ''}" x1="${75 + c * 44}" y1="${80 - s * 44}" x2="${75 + c * (t === .5 ? 37 : 40)}" y2="${80 - s * (t === .5 ? 37 : 40)}"/>`;
-        }).join('')}
-        <g class="needle" id="g-needle"><g class="needle-idle"><line x1="75" y1="80" x2="75" y2="30" stroke="#f2ebdd" stroke-width="3" stroke-linecap="round"/><line x1="75" y1="80" x2="75" y2="30" stroke="#ff6b5b" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 38 12"/></g></g>
-        <circle cx="75" cy="80" r="6" fill="#f2ebdd"/><circle cx="75" cy="80" r="2.5" fill="#0d1620"/>
-        <text class="g-e" x="8" y="95">E</text><text x="136" y="95">F</text>
-      </svg>
-      <div class="calc-out">
-        <div class="calc-km" id="c-km">${v.km ? v.km : '–'}<small>km</small></div>
-        <div class="calc-sub" id="c-l">${v.liters ? `<b>${de(v.liters, 1)} L</b> E10 für dein Geld` : 'Preis lädt …'}</div>
-        <div class="calc-sub" id="c-full">${v.full ? `Volltank kostet <b>${v.full} €</b>` : ''}</div>
-      </div>
-    </div>
-    <div class="slider-row">
-      <input type="range" id="euro-range" min="5" max="${Math.max(100, v.full || 0)}" step="1" value="${st.euros}" aria-label="Betrag in Euro">
-      <span class="euro-val" id="euro-val">${st.euros} €</span>
-    </div>
-    <div class="chips">
-      ${chips.map(c => `<button class="chip${st.euros === c ? ' on' : ''}" data-eur="${c}">${c} €</button>`).join('')}
-      ${v.full ? `<button class="chip${st.euros === v.full ? ' on' : ''}" data-eur="${v.full}">Volltank</button>` : ''}
-    </div>
-  </div>`;
-}
-function updateCalc() {
-  const minPrice = cheapestOf(sortedStations());
-  const v = calcValues(minPrice);
-  const $ = id => document.getElementById(id);
-  if (!$('c-km')) return;
-  tweenKm($('c-km'), v.km);
-  if (v.liters) $('c-l').innerHTML = `<b>${de(v.liters, 1)} L</b> E10 für dein Geld`;
-  $('euro-val').textContent = st.euros + ' €';
-  $('g-fg').style.setProperty('--off', 100 - v.pct * 100);
-  $('gauge').classList.toggle('low', v.pct > 0 && v.pct < .15);
-  if (!st.gaugeSweeping) $('g-needle').style.setProperty('--rot', (-90 + v.pct * 180) + 'deg');
-  const r = $('euro-range');
-  r.value = st.euros;
-  r.style.setProperty('--p', ((st.euros - r.min) / (r.max - r.min) * 100) + '%');
-  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', +c.dataset.eur === st.euros));
-}
-/* km counts up/down like a trip computer instead of jumping */
-let kmShown = 0, kmRaf = 0;
-function tweenKm(el, target) {
-  cancelAnimationFrame(kmRaf);
-  if (target == null) { el.innerHTML = `–<small>km</small>`; return; }
-  const from = kmShown, t0 = performance.now(), dur = 600;
-  if (from !== target) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
-  const step = now => {
-    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-    kmShown = Math.round(from + (target - from) * e);
-    el.innerHTML = `${kmShown}<small>km</small>`;
-    if (k < 1) kmRaf = requestAnimationFrame(step);
-  };
-  kmRaf = requestAnimationFrame(step);
-}
-/* ignition sweep: needle runs E → F → back to the real level, like a car dash */
-function gaugeSweep() {
-  const g = document.getElementById('gauge'), n = document.getElementById('g-needle');
-  if (!g || st.gaugeSweeping || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  st.gaugeSweeping = true;
-  g.classList.add('sweep');
-  n.style.setProperty('--rot', '90deg');
-  setTimeout(() => {
-    g.classList.remove('sweep');
-    st.gaugeSweeping = false;
-    updateCalc();
-  }, 750);
-}
-let gaugeSeen = false;
-function watchGauge() {
-  const g = document.getElementById('gauge');
-  if (!g) return;
-  g.onclick = gaugeSweep;
-  if (gaugeSeen || !('IntersectionObserver' in window)) return;
-  const io = new IntersectionObserver(es => {
-    if (es.some(e => e.isIntersecting)) { gaugeSeen = true; io.disconnect(); setTimeout(gaugeSweep, 250); }
-  }, { threshold: .6 });
-  io.observe(g);
-}
-function setEuros(e) {
-  st.euros = Math.max(1, Math.min(500, Math.round(e) || 1));
-  lsSet('t_euros', st.euros);
-  updateCalc();
-}
 
-function renderLocation() {
-  return `
-  <div class="card" id="loc-card">
-    <div class="card-head"><h2>Standort</h2><p>${st.useGps ? 'GPS aktiv' : 'Stadt wählen oder GPS nutzen'}</p></div>
-    <div class="loc-row">
-      <input id="loc-inp" class="loc-inp" type="search" placeholder="Stadt suchen …" autocomplete="off" value="${escapeHtml(st.locSearch.query)}" aria-label="Stadt suchen">
-      <button class="loc-gps${st.useGps ? ' active' : ''}" onclick="toggleGps()" aria-pressed="${st.useGps}">${ICON.gps}GPS</button>
-      <div id="loc-results" class="loc-results"></div>
-    </div>
-  </div>`;
+function stationRow(s,i){
+ const valid=s.isOpen&&num(s.e10);
+ const previous=st.prevPrices[s.id], delta=valid&&previous?Math.round((s.e10-previous)*1000)/10:0;
+ const diff=valid?(s.e10-list[0].e10)*100:0;
+ const fraction=valid?Math.max(.03,diff/Math.max(.1,(list[list.length-1].e10-list[0].e10)*100)):0;
+ const label=!s.isOpen?'geschlossen':!valid?'Kein Preis':delta?(delta<0?'↓ ':'↑ ')+de(Math.abs(delta),1)+' ct':diff?'+'+de(diff,1)+' ct':'Bestpreis';
+ const address=[s.street,s.houseNumber,s.place].filter(Boolean).join(' ');
+ const route=!demo&&Number.isFinite(s.lat)&&Number.isFinite(s.lng);
+ return `<div class="station-line${valid?'':' closed'}" id="row-${i}">
+ <button class="row" ${valid?`onclick="selectStation(${i},true)"`:'disabled'}>
+ <span class="badge">${pad(i+1)}</span><strong>${escapeHtml(s.name||s.brand||'Tankstelle')}<small>${de(s.dist,1)} km · ${escapeHtml(address)}</small></strong>
+ <b>${num(s.e10)?de(s.e10,3):'–'}<small class="${delta>0?'up':valid&&(delta<0||!diff)?'down':''}">${label}</small></b>
+ <span class="costbar" style="--percent:${fraction};--color:${priceColor(Math.min(1,fraction))}"></span></button>
+ ${route?`<a class="map" href="${mapsUrl(s)}" target="_blank" rel="noopener" aria-label="Route zu ${escapeHtml(s.name||s.brand)}"><svg viewBox="0 0 24 24"><path d="M3 11 21 3l-8 18-2-8Z"/></svg></a>`:''}</div>`
 }
-
-function renderList(list, minPrice) {
-  if (!list.length) return '';
-  const ps = list.map(s => num(s[FUEL])).filter(Boolean);
-  const max = Math.max(...ps), span = Math.max(max - (minPrice || max), 0.001);
-  return `
-  <div class="card">
-    <div class="card-head"><h2>Alle Stationen</h2><p>nach Preis sortiert</p></div>
-    <div class="list">${list.map((s, i) => renderRow(s, i, minPrice, span)).join('')}</div>
-  </div>`;
+function updateRing(){
+ const ring=document.querySelector('.reload i');
+ if(ring)ring.style.setProperty('--left',Math.max(0,100-100*(Date.now()-st.updated)/REFRESH_MS)+'%')
 }
-function renderRow(s, i, minPrice, span) {
-  const p = num(s[FUEL]);
-  const sp = splitPrice(p);
-  const prev = st.prevPrices[s.id];
-  let delta;
-  if (prev && p && Math.abs(p - prev) >= 0.001) {
-    const d = (p - prev) * 100;
-    delta = `<span class="row-delta ${d < 0 ? 'down' : 'up'}">${d < 0 ? ICON.down : ICON.up}${de(Math.abs(d), 1)} ct</span>`;
-  } else if (!s.isOpen) {
-    delta = `<span class="row-delta up">geschlossen</span>`;
-  } else if (p && minPrice && p - minPrice >= 0.0005) {
-    delta = `<span class="row-delta">+${de((p - minPrice) * 100, 1)} ct</span>`;
-  } else {
-    delta = `<span class="row-delta down">Bestpreis</span>`;
-  }
-  const w = p && minPrice ? Math.max(4, ((p - minPrice) / span) * 100) : 0;
-  return `
-  <button class="row${s.isOpen ? '' : ' closed'}" id="row-${i}" style="--n:${i}" onclick="openMaps(${i})">
-    <span class="row-rank">${i + 1}</span>
-    <span class="row-main">
-      <span class="row-name">${escapeHtml(s.name || s.brand || 'Tankstelle')}</span>
-      <span class="row-meta"><span class="km">${s.dist ? de(s.dist, 1) + ' km' : ''}</span><span class="addr">${escapeHtml([s.street, s.place].filter(Boolean).join(', '))}</span></span>
-    </span>
-    <span class="row-right">
-      <span class="row-price">${sp ? `${sp.main}<sup>${sp.sup}</sup>` : '–'}</span>
-      ${delta}
-    </span>
-    <span></span><span class="row-bar"><i style="--w:${w}%;--n:${i};--c:${priceColor(w / 100)}"></i></span>
-  </button>`;
-}
-
-function renderMain() {
-  const all = sortedStations();
-  const minPrice = cheapestOf(all);
-  const ps = all.map(s => num(s[FUEL])).filter(Boolean);
-  const avg = ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : null;
-  const city = st.useGps ? 'GPS-Standort' : (st.ipLoc?.city || FALLBACK.city);
-  const top = all.find(s => s.isOpen && num(s[FUEL]) === minPrice) || all[0];
-  const elapsed = st.updated ? Math.min(Date.now() - st.updated.getTime(), REFRESH_MS) : 0;
-
-  let hero;
-  if (st.loading && !st.stations.length) hero = `<div class="skel"></div>`;
-  else if (!top) hero = `<div class="notice empty">Im Umkreis von ${st.radius} km gibt es gerade keine Station mit E10-Preis. Vergrößere den Radius oder wähle unten eine andere Stadt.</div>`;
-  else hero = renderHero(top, minPrice, avg, all.indexOf(top));
-
-  const updText = st.error ? 'Laden fehlgeschlagen' : st.loading ? 'Preise werden geladen …' : ago(st.updated);
-  const ri = RADII.indexOf(st.radius);
-
-  return `
-  <header class="topbar">
-    <div class="topbar-inner">
-      <span class="brand">${ICON.pump}Tank</span>
-      <button class="city-btn" id="city-btn" title="Standort ändern">${ICON.pin}<span>${escapeHtml(city)}</span></button>
-      <button class="icon-btn" id="sbtn" title="API-Key ändern" aria-label="API-Key ändern">${ICON.gear}</button>
-      <button class="icon-btn${st.loading ? ' spinning' : ''}" id="rbtn" title="Jetzt aktualisieren" aria-label="Jetzt aktualisieren">
-        <svg class="ring" viewBox="0 0 40 40"><circle class="ring-bg" cx="20" cy="20" r="18" pathLength="100"/><circle class="ring-fg" cx="20" cy="20" r="18" pathLength="100" style="--dur:${REFRESH_MS / 1000}s;--delay:-${elapsed / 1000}s"/></svg>
-        ${ICON.refresh}
-      </button>
-    </div>
-  </header>
-  <div class="ctrl">
-    <div class="seg" role="group" aria-label="Suchradius" style="--i:${ri < 0 ? 0 : ri}">
-      <span class="seg-thumb"></span>
-      ${RADII.map(r => `<button class="seg-btn${st.radius === r ? ' active' : ''}" data-rad="${r}">${r} km</button>`).join('')}
-    </div>
-    <span class="upd${st.error ? ' err' : ''}" id="upd"><span class="live-dot"></span><span id="upd-t">${updText}</span></span>
-  </div>
-  <main class="page">
-    ${st.error ? `<div class="notice err">Die Preise konnten nicht geladen werden (${escapeHtml(st.error)}). Prüf deine Verbindung und tipp oben auf Aktualisieren.</div>` : ''}
-    ${hero}
-    ${renderCalc(minPrice)}
-    ${renderLocation()}
-    ${renderList(all, minPrice)}
-    ${renderSpread(all)}
-  </main>`;
-}
-
-/* run after paint so CSS transitions play */
-function animateIn() {
-  const digs = document.querySelectorAll('.seg7 .sg');
-  const boot = st.shownLed == null; // first time: segments power on one by one
-  digs.forEach(el => {
-    const on = SEGS[el.dataset.v];
-    el.querySelectorAll('polygon').forEach(p => {
-      const want = on.includes(p.dataset.s);
-      if (boot && want) setTimeout(() => p.classList.add('on'), 150 + Math.random() * 700);
-      else p.classList.toggle('on', want);
-    });
-  });
-  if (digs.length) st.shownLed = [...digs].map(d => d.dataset.v).join('');
-  updateCalc();
-  watchGauge();
-}
-
-/* ── Attach ──────────────────────────────────────── */
-function attach() {
-  const ksave = document.getElementById('ksave');
-  const kinp  = document.getElementById('kinp');
-  if (ksave) {
-    ksave.onclick = () => { const v = kinp.value.trim(); if (v) { st.key = v; lsSet(LS.key, v); load(); } };
-    kinp.onkeydown = e => { if (e.key === 'Enter') ksave.click(); };
-  }
-  const rbtn = document.getElementById('rbtn');
-  const sbtn = document.getElementById('sbtn');
-  if (rbtn) rbtn.onclick = () => { if (!st.loading) load(); };
-  if (sbtn) sbtn.onclick = () => {
-    const v = prompt('Tankerkönig API-Key:', st.key);
-    if (v !== null && v.trim()) { st.key = v.trim(); lsSet(LS.key, st.key); load(); }
-  };
-  const cityBtn = document.getElementById('city-btn');
-  if (cityBtn) cityBtn.onclick = () => {
-    document.getElementById('loc-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    setTimeout(() => document.getElementById('loc-inp')?.focus({ preventScroll: true }), 400);
-  };
-  document.querySelectorAll('[data-rad]').forEach(el => {
-    el.onclick = () => {
-      st.radius = parseInt(el.dataset.rad); lsSet(LS.radius, st.radius);
-      el.parentElement.style.setProperty('--i', RADII.indexOf(st.radius));
-      setTimeout(load, 180);
-    };
-  });
-  const range = document.getElementById('euro-range');
-  if (range) range.oninput = e => setEuros(+e.target.value);
-  document.querySelectorAll('[data-eur]').forEach(el => { el.onclick = () => setEuros(+el.dataset.eur); });
-  const locInp = document.getElementById('loc-inp');
-  if (locInp) {
-    locInp.oninput = e => {
-      st.locSearch.query = e.target.value;
-      clearTimeout(st.locSearch.timer);
-      st.locSearch.timer = setTimeout(() => searchCities(st.locSearch.query), 300);
-    };
-  }
-}
-
-/* ── Close dropdown on outside click ────────────── */
-document.addEventListener('click', e => {
-  const inp = document.getElementById('loc-inp');
-  const res = document.getElementById('loc-results');
-  if (!inp || !res) return;
-  if (!inp.contains(e.target) && !res.contains(e.target)) {
-    st.locSearch.results = [];
-    res.innerHTML = '';
-  }
+setInterval(updateRing,5000);
+document.addEventListener('click',e=>{
+ if(!e.target.closest('#loc-results,#loc-inp')&&$('loc-results'))$('loc-results').replaceChildren()
 });
-
-/* ── Pull-to-Refresh ─────────────────────────────── */
 const ptr_el   = document.getElementById('ptr');
 const ptr_txt  = document.getElementById('ptr-text');
 let ptr_startY = 0, ptr_pulling = false;
-document.addEventListener('touchstart', e => { ptr_startY = window.scrollY < 5 ? e.touches[0].clientY : 0; }, { passive: true });
+document.addEventListener('touchstart', e => { ptr_startY = !demo && st.key && !e.target.closest("input,button,#loc-results") && window.scrollY < 5 ? e.touches[0].clientY : 0; }, { passive: true });
 document.addEventListener('touchmove', e => {
   if (!ptr_startY || st.loading) return;
   const dy = e.touches[0].clientY - ptr_startY;
@@ -1038,13 +706,93 @@ document.addEventListener('touchend', () => {
   ptr_startY = 0; ptr_pulling = false;
 }, { passive: true });
 
+
+function render(){
+ $('nav').innerHTML=demo?'<span class="tag">DEMO</span> Hannover <a href="?live">Live ↗</a>':'<a href="?demo">Demo</a>'+(st.key?'<button class="reload" onclick="load()" aria-label="Aktualisieren"><i></i>↻ Laden</button>':'');
+ updateRing();
+ if(!demo&&!st.key){
+   $('setup').innerHTML='<form class="flex"><input type="password" id="key" placeholder="Tankerkönig API-Key" autocomplete="off" required><button class="action">Starten</button></form><a class="register" href="https://creativecommons.tankerkoenig.de/" target="_blank" rel="noopener">Kostenlosen API-Key anfordern ↗</a>';
+   $('setup').querySelector('form').onsubmit=e=>{e.preventDefault();st.key=$('key').value.trim();lsSet(LS.key,st.key);load()};
+ }else if(!demo&&!$('loc-inp')?.matches(':focus')){
+   $('setup').innerHTML=`<div class="location"><details><summary>${st.useGps&&st.gpsPos?'GPS':escapeHtml(st.ipLoc?.city||'Standort')} · Standort ändern</summary>
+   <div class="flex"><input id="loc-inp" placeholder="Stadt suchen"><button class="key" onclick="toggleGps()">GPS ${st.useGps?'aus':'an'}</button></div><div id="loc-results"></div></details><button class="keyedit" onclick="newKey()">API-Key ändern</button></div>`;
+   $('loc-inp').oninput=e=>{const q=e.target.value.trim();clearTimeout(st.locSearch.timer);st.locSearch.timer=setTimeout(()=>searchCities(q),300)};
+ }
+ $('status').innerHTML=demo?'':st.error?'Laden fehlgeschlagen · '+escapeHtml(st.error):st.loading?'Preise werden geladen …':'<span id="upd-t">'+ago(st.updated)+'</span>';
+ const old=current>0?list[current]?.id:null;
+ list=(demo||st.key)?sortedStations().filter(s=>s.isOpen&&num(s.e10)):[];
+ $('tabs').innerHTML=RADII.map(r=>`<button onclick="radius(${r})" class="${r===st.radius?'on':''}">${r} km</button>`).join('');
+ $('rows').innerHTML=(demo||st.key)?sortedStations().map(stationRow).join(''):'';
+ $('spread').innerHTML=renderSpread(list);
+ $('calc').hidden=!list.length;
+ selectStation(Math.max(0,list.findIndex(s=>s.id===old)));
+}
+function newKey(){const v=prompt('Neuer API-Key');if(v?.trim()){st.key=v.trim();lsSet(LS.key,st.key);load()}}
+function radius(r){st.radius=r;lsSet(LS.radius,r);list=[];load()}
+function selectStation(i,scroll=false){
+
+ $('saving').textContent='';
+ if(!list.length){drive();$('info').textContent=st.loading?'Suche …':!demo&&!st.key?'Gib deinen API-Key ein.':'Keine offene Station mit E10-Preis.';return}
+ current=(i+list.length)%list.length;
+ const s=list[current],p=de(s.e10,3),delta=(s.e10-list[0].e10)*100;
+ drive();
+ const saving=(list.reduce((sum,x)=>sum+x.e10,0)/list.length-s.e10)*CAR.tank;
+ if(saving>=.5)$('saving').textContent='Du sparst '+de(saving,2)+' € pro Tankfüllung (44 L) gegenüber dem Schnitt.';
+ $('info').innerHTML=`<div class="pick"><div class="rank">Super E10 · ${delta?'+'+de(delta,1)+' ct/L':'Bestpreis'}</div>
+ <div class="price">${p.slice(0,-1)}<sup>${p.slice(-1)}</sup><small>€/L</small></div>
+ <h1>${escapeHtml(s.brand||s.name)}</h1><p class="sub">${escapeHtml([s.street,s.houseNumber,s.place].filter(Boolean).join(' '))} · ${de(s.dist,1)} km</p>
+ ${demo?'<button class="action" onclick="list=[];changeDemoPrices()">Neue Preise ↻</button>':`<a class="action" href="${mapsUrl(s)}" target="_blank" rel="noopener">Route starten ↗</a>`}</div>
+ <div id="meter"><div class="rank">Super E10 · Simulation</div><div id="volume"></div><div id="sum"></div></div>`;
+ document.querySelectorAll('.row').forEach((el,j)=>el.setAttribute('aria-pressed',j===current));
+ if(scroll)world.scrollIntoView({block:'nearest'});
+ budget(st.euros,false)
+}
+document.querySelectorAll('[data-val]').forEach(b=>b.onclick=()=>budget(+b.dataset.val));
+function budget(n,save=true){
+ if(!list.length)return;
+ if(save){full=n===0;if(n){st.euros=n;lsSet('t_euros',n)}}
+ const p=list[current].e10,limit=CAR.tank*p,cost=full?limit:Math.min(limit,st.euros);
+ $('cash').textContent=de(cost,Number.isInteger(cost)?0:2)+' €';
+ targetLitres=cost/p;stopFill();
+ $('amount').max=Math.ceil(limit);$('amount').value=Math.round(cost);
+
+ document.querySelectorAll('[data-val]').forEach(b=>b.classList.toggle('on',+b.dataset.val===(cost===limit?0:cost)));
+}
+let demoTick = 0;
+function changeDemoPrices() {
+  demoTick++;
+  st.prevPrices = Object.fromEntries(st.stations.map(s => [s.id, s.e10]));
+  st.stations.forEach(s => {
+    s.e10 = (1709 + ((s.id * 3 + demoTick * 5) % 12) * 10) / 1000;
+  });
+  render();
+}
+
 /* ── Live clock, auto-refresh & boot ─────────────── */
 setInterval(() => {
   const t = document.getElementById('upd-t');
   if (t && !st.loading && !st.error) t.textContent = ago(st.updated);
 }, 30 * 1000);
-setInterval(() => { if (st.key && !st.loading) load(); }, REFRESH_MS);
-if (st.key) load(); else render();
+setInterval(() => { if (!document.hidden && st.key && !st.loading && Date.now()-(st.lastRequest||0)>=REFRESH_MS) load(); }, 5000);
+if (demo) {
+  document.body.classList.add('demo');
+  st.key = '';
+  st.radius = 10;
+  st.useGps = false;
+  st.ipLoc = FALLBACK;
+  weatherFor(FALLBACK,FALLBACK.city);
+  st.stations = [
+    ['JET', 'Vahrenwalder Straße', 1.8, 1.749],
+    ['Shell', 'Podbielskistraße', 2.4, 1.759],
+    ['star', 'Engelbosteler Damm', 3.8, 1.759],
+    ['Esso', 'Hamburger Allee', 1.2, 1.779],
+    ['Aral', 'Hildesheimer Straße', 4.1, 1.789],
+    ['TotalEnergies', 'Marienstraße', 5.2, 1.799],
+    ['AVIA', 'Wunstorfer Straße', 6.7, 1.799],
+    ['Shell', 'Göttinger Chaussee', 8.3, 1.819]
+  ].map(([name,street,dist,e10],id) => ({id,name,street,dist,e10,place:FALLBACK.city,isOpen:true}));
+  render();
+} else if (st.key) load(); else { render(); const city=st.ipLoc||FALLBACK; weatherFor(city,city.city); }
 </script>
 </body>
 </html>
