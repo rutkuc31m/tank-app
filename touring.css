@@ -353,3 +353,6 @@ dialog input{margin:5px 0 14px;min-width:0;font-size:16px}
 .day{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid #ffffff1f;font-size:16px}
 .day:first-child{border-top:0}.day span{font:600 18px var(--display)}.day .today{color:var(--hot)}
 .day.top b{color:var(--good)}.day.top span:after{content:' ★';color:var(--good)}
+.day.region b{color:#c3cacd;font-size:19px}
+#trend .credit{display:block;margin-top:12px;color:#c3cacd;font-size:12px}
+#trend .credit a{text-decoration:underline}

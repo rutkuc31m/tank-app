@@ -1,5 +1,18 @@
 {
   "updated": null,
   "region": "Hannover",
-  "days": []
+  "days": [],
+  "state": {
+    "name": "Niedersachsen",
+    "source": "SpritFuchs (derspritfuchs.de/open-data), Datengrundlage Tankerkoenig / MTS-K, CC BY-NC-SA 4.0",
+    "days": [
+      {"date": "2026-12-05", "e10": 1.941, "min": 1.826},
+      {"date": "2026-12-06", "e10": 1.944, "min": 1.821},
+      {"date": "2026-12-07", "e10": 1.933, "min": 1.812},
+      {"date": "2026-12-08", "e10": 1.925, "min": 1.763},
+      {"date": "2026-12-09", "e10": 1.929, "min": 1.794},
+      {"date": "2026-12-10", "e10": 1.914, "min": 1.788},
+      {"date": "2026-12-11", "e10": 1.909, "min": 1.772}
+    ]
+  }
 }

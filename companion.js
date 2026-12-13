@@ -105,8 +105,11 @@ function recordHistory(){
  samples.push([now,prices,area]);lsJsonSet('t_history',samples);
 }
 // Price history as plain-language cards: traffic light, summary, times of day, week.
+// Until enough own readings exist, the Niedersachsen daily average (SpritFuchs) fills the gaps.
 const BLOCKS=[['Morgens','6–10 Uhr',6,10],['Mittags','10–14 Uhr',10,14],['Nachmittags','14–18 Uhr',14,18],['Abends','18–22 Uhr',18,22],['Nachts','22–6 Uhr',22,30]];
 const clock=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+let region={name:'',days:[]};
 function blockOf(t){const h=new Date(t).getHours();return BLOCKS.findIndex(([,, a,b])=>{const x=h<6?h+24:h;return x>=a&&x<b})}
 function showHistory(){
  const s=list[current];if(!s)return;
@@ -115,43 +118,65 @@ function showHistory(){
   .sort((a,b)=>a[0]-b[0]).map(([t,p])=>[t,p[s.id]/1000]);
  if(cur)points.push([now,cur]);
  const title='<p class="hist-where">'+escapeHtml(s.brand||s.name)+' · '+escapeHtml(s.street||'')+'</p>';
- const day=points.filter(([t])=>t>=now-86400000);
- if(day.length<3){$('trend').innerHTML=title+'<p>Es werden noch Preise gesammelt. Nach ein paar Stunden siehst du hier, wann Tanken günstig ist.</p>';return}
- const lo=day.reduce((a,b)=>b[1]<a[1]?b:a),hi=day.reduce((a,b)=>b[1]>a[1]?b:a);
- const avg=day.reduce((sum,p)=>sum+p[1],0)/day.length,price=cur||day.at(-1)[1];
- const pos=hi[1]>lo[1]?(price-lo[1])/(hi[1]-lo[1]):0;
+ const day=points.filter(([t])=>t>=now-86400000),own=day.length>=3;
+ const oldest=ymd(new Date(now-7*86400000)),nds=region.days.filter(d=>d.date>=oldest&&d.e10>0);
+ const ndsAvg=nds.length?nds.reduce((sum,d)=>sum+d.e10,0)/nds.length:0;
+ const price=cur||day.at(-1)?.[1];
+ if(!price||(!own&&!nds.length)){$('trend').innerHTML=title+'<p>Es werden noch Preise gesammelt. Nach ein paar Stunden siehst du hier, wann Tanken günstig ist.</p>';return}
+ const ct=n=>de(Math.abs(n)*100,1)+' ct',weekday=d=>new Date(d+'T12:00').toLocaleDateString('de-DE',{weekday:'long'});
  // Times of day from up to 7 days; a block needs at least two readings.
  const sums=BLOCKS.map(()=>[0,0]);
  points.forEach(([t,p])=>{const i=blockOf(t);if(i>=0){sums[i][0]+=p;sums[i][1]++}});
  const blocks=BLOCKS.map((b,i)=>sums[i][1]>1?[...b,sums[i][0]/sums[i][1]]:null).filter(Boolean);
  const best=blocks.length>2?blocks.reduce((a,b)=>b[4]<a[4]?b:a):null;
- const [color,icon,head,sub]=pos<.34?['good','✓','Guter Moment zum Tanken','Der Preis liegt im unteren Bereich der letzten 24 Stunden.']
-  :pos<.67?['mid','~','Geht so','Mittleres Niveau der letzten 24 Stunden.']:['bad','!','Lieber warten','Gerade eher teuer im Vergleich zu den letzten 24 Stunden.'];
- const diff=price-avg,ct=n=>de(Math.abs(n)*100,1)+' ct';
- const yesterday=new Date(lo[0]).toDateString()!==new Date().toDateString();
- let html=title+`<div class="hist-card"><div class="light"><i class="${color}">${icon}</i><div><b>${head}</b><small>${sub}</small></div></div>
- <ul class="facts"><li>Jetzt<b>${de(price,3)} €</b></li><li>Günstigster (24 h)<b>${de(lo[1],3)} € · ${clock(lo[0])}</b></li><li>Teuerster (24 h)<b>${de(hi[1],3)} € · ${clock(hi[0])}</b></li></ul></div>`;
- html+=`<div class="hist-card"><p class="say">Gerade kostet E10 <strong>${de(price,3)} €</strong>. ${Math.abs(diff)<.0005?'Das ist <em>genau der Schnitt</em> der letzten 24 Stunden.':'Das ist <em class="'+(diff<0?'good':'bad')+'">'+ct(diff)+' '+(diff<0?'günstiger':'teurer')+'</em> als der Schnitt der letzten 24 Stunden.'} Am günstigsten war es ${yesterday?'gestern':'heute'} um <strong>${clock(lo[0])} Uhr</strong>.</p>
- ${best?`<div class="tip">💡 Tipp: Meist am günstigsten <b>${best[0].toLowerCase()} (${best[1]})</b>.</div>`:''}</div>`;
+ const tip=best?`Meist am günstigsten <b>${best[0].toLowerCase()} (${best[1]})</b>.`
+  :'Laut ADAC meist <b>kurz vor 12 Uhr</b> – um 12 Uhr dürfen Tankstellen die Preise erhöhen.';
+ let light,facts,say;
+ if(own){
+  const lo=day.reduce((a,b)=>b[1]<a[1]?b:a),hi=day.reduce((a,b)=>b[1]>a[1]?b:a);
+  const avg=day.reduce((sum,p)=>sum+p[1],0)/day.length,pos=hi[1]>lo[1]?(price-lo[1])/(hi[1]-lo[1]):0,diff=price-avg;
+  light=pos<.34?['good','✓','Guter Moment zum Tanken','Der Preis liegt im unteren Bereich der letzten 24 Stunden.']
+   :pos<.67?['mid','~','Geht so','Mittleres Niveau der letzten 24 Stunden.']:['bad','!','Lieber warten','Gerade eher teuer im Vergleich zu den letzten 24 Stunden.'];
+  facts=`<li>Jetzt<b>${de(price,3)} €</b></li><li>Günstigster (24 h)<b>${de(lo[1],3)} € · ${clock(lo[0])}</b></li><li>Teuerster (24 h)<b>${de(hi[1],3)} € · ${clock(hi[0])}</b></li>`;
+  const yesterday=new Date(lo[0]).toDateString()!==new Date().toDateString();
+  say=(Math.abs(diff)<.0005?'Das ist <em>genau der Schnitt</em> der letzten 24 Stunden.':'Das ist <em class="'+(diff<0?'good':'bad')+'">'+ct(diff)+' '+(diff<0?'günstiger':'teurer')+'</em> als der Schnitt der letzten 24 Stunden.')
+   +` Am günstigsten war es ${yesterday?'gestern':'heute'} um <strong>${clock(lo[0])} Uhr</strong>.`;
+ }else{
+  const diff=price-ndsAvg,low=nds.reduce((a,b)=>b.e10<a.e10?b:a);
+  light=diff<=-.02?['good','✓','Guter Preis','Günstiger als der Schnitt in '+region.name+' der letzten 7 Tage.']
+   :diff<.02?['mid','~','Normaler Preis','Etwa auf dem Niveau von '+region.name+' der letzten 7 Tage.']:['bad','!','Eher teuer','Teurer als der Schnitt in '+region.name+' der letzten 7 Tage.'];
+  facts=`<li>Jetzt hier<b>${de(price,3)} €</b></li><li>Ø ${escapeHtml(region.name)} (7 Tage)<b>${de(ndsAvg,3)} €</b></li><li>Günstigster Tag<b>${weekday(low.date)} · ${de(low.e10,3)} €</b></li>`;
+  say=(Math.abs(diff)<.0005?'Das ist <em>genau der Schnitt</em>':'Das ist <em class="'+(diff<0?'good':'bad')+'">'+ct(diff)+' '+(diff<0?'günstiger':'teurer')+'</em> als der Schnitt')+` in ${escapeHtml(region.name)} der letzten 7 Tage.`;
+ }
+ let html=title+`<div class="hist-card"><div class="light"><i class="${light[0]}">${light[1]}</i><div><b>${light[2]}</b><small>${light[3]}</small></div></div><ul class="facts">${facts}</ul></div>`
+  +`<div class="hist-card"><p class="say">Gerade kostet E10 <strong>${de(price,3)} €</strong>. ${say}</p><div class="tip">💡 Tipp: ${tip}</div></div>`;
  if(blocks.length>2){
   const bmin=Math.min(...blocks.map(b=>b[4])),bmax=Math.max(...blocks.map(b=>b[4]));
   html+='<h3>Wann tanken?</h3><div class="hist-card">'+blocks.map(([n,r,,,p])=>{
    const f=bmax>bmin?(p-bmin)/(bmax-bmin):0,[c,l]=f<.25?['good','günstig']:f<.7?['mid','mittel']:['bad','teuer'];
    return `<div class="slot${p===bmin?' best':''}"><span>${n}<small>${r}</small></span><span class="pill ${c}">${l}</span><b>${de(p,3)}</b></div>`}).join('')+'</div>';
  }
- const days=[];
+ // One row per day: own lowest price where we have readings, otherwise the regional average.
+ const rows=[];
  for(let i=0;i<7;i++){
   const d=new Date();d.setDate(d.getDate()-i);
   const ps=points.filter(([t])=>new Date(t).toDateString()===d.toDateString());
-  if(ps.length)days.push([d,ps.reduce((a,b)=>b[1]<a[1]?b:a),i]);
+  const reg=nds.find(x=>x.date===ymd(d));
+  if(ps.length>1||(ps.length&&!reg)){const [t,p]=ps.reduce((a,b)=>b[1]<a[1]?b:a);rows.push([d,i,p,t===now?"jetzt":"um "+clock(t),false])}
+  else if(reg)rows.push([d,i,reg.e10,'Ø '+region.name,true]);
  }
- if(days.length>1){
-  const dmin=Math.min(...days.map(d=>d[1][1]));
-  html+='<h3>Tiefstpreis pro Tag</h3><div class="hist-card">'+days.map(([d,[t,p],i])=>`<div class="day${p===dmin?' top':''}"><span class="${i?'':'today'}">${i?d.toLocaleDateString('de-DE',{weekday:'short'}):'Heute'}</span><small>${d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})} · um ${clock(t)}</small><b>${de(p,3)}</b></div>`).join('')+'</div>';
+ if(rows.length>1){
+  const mixed=rows.some(r=>r[4])&&rows.some(r=>!r[4]),dmin=mixed?null:Math.min(...rows.map(r=>r[2]));
+  html+='<h3>Preise der Woche</h3><div class="hist-card">'+rows.map(([d,i,p,note,isRegion])=>`<div class="day${p===dmin?' top':''}${isRegion?' region':''}"><span class="${i?'':'today'}">${i?d.toLocaleDateString('de-DE',{weekday:'short'}):'Heute'}</span><small>${d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})} · ${escapeHtml(note)}</small><b>${de(p,3)}</b></div>`).join('')+'</div>';
  }
+ if(nds.length&&(!own||rows.some(r=>r[4])))html+='<small class="credit">Ø '+escapeHtml(region.name)+': <a href="https://derspritfuchs.de/open-data" target="_blank" rel="noopener">SpritFuchs</a> / Tankerkönig, CC BY-NC-SA 4.0. Wird durch eigene Messungen ersetzt.</small>';
  $('trend').innerHTML=html;
 }
-fetch('./prices.json').then(r=>r.json()).then(data=>{if(Array.isArray(data.samples)){archive=data.samples;showHistory()}}).catch(()=>{});
+fetch('./prices.json').then(r=>r.json()).then(data=>{
+ if(Array.isArray(data.samples))archive=data.samples;
+ if(Array.isArray(data.state?.days))region={name:data.state.name||'Region',days:data.state.days};
+ showHistory();
+}).catch(()=>{});
 
 if('serviceWorker' in navigator&&window.isSecureContext&&!window.localPreview){
  navigator.serviceWorker.register('./offline.js').catch(()=>{});

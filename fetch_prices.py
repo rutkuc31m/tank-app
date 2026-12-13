@@ -54,6 +54,8 @@ def main():
         'updated': datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'),
         'region':  'Hannover',
         'days':    days,
+        # Keep the one-off Niedersachsen baseline until own samples replace it.
+        **({'state': result['state']} if result.get('state') else {}),
     }
     with open('prices.json', 'w') as f:
         json.dump(out, f, indent=2)
