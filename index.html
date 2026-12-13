@@ -36,8 +36,6 @@ nav,.controls{font-size:14px;font-weight:600}.controls{margin-left:auto;margin-r
 .shot:first-child{opacity:1}
 .shot img{object-fit:cover;object-position:var(--x) var(--y)}
 .plate{position:absolute;left:var(--x);top:var(--y);transform:translate(calc(-1 * var(--x)),calc(-1 * var(--y)));width:max(100cqw,calc(100cqh * 1672 / 941));height:auto;fill:#101013;opacity:.94}
-.shot:first-child{transition:opacity 1.1s ease .15s,transform 1.8s cubic-bezier(.5,0,.8,.4)}
-.driving .shot:first-child{opacity:0;transform:scale(1.1) translateY(-1%)}
 .drive{transition:opacity 1.1s ease .35s;transform:scale(1.045)}
 .driving .drive{opacity:1;animation:cruise 2.8s ease-in-out infinite}
 @keyframes cruise{0%,100%{transform:scale(1.045) translate(0,0) rotate(0)}22%{transform:scale(1.045) translate(-.22%,.32%) rotate(-.1deg)}48%{transform:scale(1.045) translate(.12%,-.14%) rotate(.07deg)}74%{transform:scale(1.045) translate(-.12%,.22%) rotate(-.05deg)}}
@@ -238,9 +236,9 @@ footer a{text-decoration:underline;text-underline-offset:3px}
 <section id="world">
 <a id="weather" href="https://open-meteo.com/" target="_blank" rel="noopener" aria-live="polite">Wetter …</a>
 <div class="scene">
-  <div class="shot">
-    <img src="mokka-2025/station.webp" alt="Schwarzer Opel Mokka 2025 an der Tankstelle">
-    <img class="sunlit" data-day="mokka-2025/station-day.webp" alt="">
+  <div class="shot drive">
+    <img src="mokka-2025/drive.webp" alt="Schwarzer Opel Mokka 2025 unterwegs">
+    <img class="sunlit" data-day="mokka-2025/drive-day.webp" alt="">
     <svg class="plate" viewBox="0 0 1672 941" aria-hidden="true">
       <defs>
         <linearGradient id="euro" x2="1" y2="1">
@@ -290,13 +288,6 @@ footer a{text-decoration:underline;text-underline-offset:3px}
           <ellipse cx="414" cy="12" rx="97" ry="69" fill="url(#lamp)"/>
         </g>
       </defs>
-      <use href="#rearPlate" transform="matrix(.224 .005 -.049 .281 665 569)"/>
-    </svg>
-  </div>
-  <div class="shot drive">
-    <img src="mokka-2025/drive.webp" alt="">
-    <img class="sunlit" data-day="mokka-2025/drive-day.webp" alt="">
-    <svg class="plate" viewBox="0 0 1672 941" aria-hidden="true">
       <use href="#registration" filter="url(#lens)" transform="matrix(.307 .010 0 .389 560 532)"/>
     </svg>
     <i class="blur"></i><i class="flow"></i><i class="pass"></i>
@@ -635,7 +626,7 @@ function startDrive(){
  if(reduce.matches||world.classList.contains('driving'))return;
  world.classList.add('driving');$('caption').textContent='Unterwegs / 02';rev()
 }
-setTimeout(startDrive,1600);
+startDrive();
 function drive(){
  const next=list[current];
  if(next&&parked&&parked.id!==next.id&&!reduce.matches){
