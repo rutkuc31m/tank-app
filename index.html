@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Tank">
   <link rel="preload" href="typefaces/barlow-semi-condensed.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="touring.css">
+  <link rel="stylesheet" href="touring.css?v=titanium">
 </head>
 <body>
 <div id="ptr"><span id="ptr-text">Ziehen</span></div>
@@ -415,7 +415,7 @@ function animate(t){
 }
 requestAnimationFrame(animate);
 function priceColor(t) {
-  const stops = [[47,112,101],[181,121,59],[166,68,42]];
+  const stops = [[167,239,211],[238,183,123],[233,145,118]];
   const x = Math.max(0, Math.min(1, t)) * 2, i = Math.min(1, Math.floor(x)), f = x - i;
   const c = stops[i].map((v, k) => Math.round(v + (stops[i+1][k] - v) * f));
   return `rgb(${c.join(',')})`;
