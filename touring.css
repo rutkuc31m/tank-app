@@ -14,7 +14,7 @@ button:disabled{cursor:default}
 button,a{transition:background .18s,color .18s,transform .18s}
 button:active:not(:disabled),.route:active{transform:scale(.97)}
 svg{display:block}
-header,.logo,.flex,#sound,.reload,summary,.switch,.route,.title,.tabs,.station-line,.row,.amount,.tank-level,.presets,.card-head,footer{display:flex;align-items:center}
+header,.logo,.flex,.reload,summary,.switch,.route,.title,.tabs,.station-line,.row,.amount,.tank-level,.presets,.card-head,footer{display:flex;align-items:center}
 header{height:calc(74px + env(safe-area-inset-top));padding:env(safe-area-inset-top) var(--gutter) 0;background:#101618;color:#f8f8f4;position:relative;z-index:5;gap:24px;border-bottom:1px solid #ffffff20}
 .logo{gap:9px;font:italic 900 25px Arial;letter-spacing:-1.3px}
 .logo svg{width:37px;fill:var(--hot)}
@@ -23,7 +23,7 @@ header{height:calc(74px + env(safe-area-inset-top));padding:env(safe-area-inset-
 #location{margin-left:auto;position:relative;min-width:0}
 summary{gap:9px;list-style:none;cursor:pointer;min-height:44px}
 summary::-webkit-details-marker{display:none}
-summary svg,#sound svg,.map svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.65;flex:none}
+summary svg,.map svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.65;flex:none}
 summary svg{color:var(--hot)}
 summary b{font-weight:600;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;max-width:27vw}
 summary:after{content:'';border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);width:6px;height:6px;margin:-4px 2px 0 3px}
@@ -35,12 +35,11 @@ input:not([type=range]){min-width:0;flex:1;background:#f3f4f3;color:#12181b;bord
 .loc-result{display:block;width:100%;text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);font-weight:600}
 .loc-result:hover{background:#f4f5f5}
 .loc-result-sub{font-size:13px;color:var(--steel);font-weight:400}
-#sound,.reload{color:#c6cfd1;gap:8px;min-height:44px;font-size:14px}
-#sound[aria-pressed=false] svg path:nth-child(2){opacity:.22}
-#sound[aria-pressed=true],#sound:hover,.reload:hover{color:var(--hot)}
+.reload{color:#c6cfd1;gap:8px;min-height:44px;font-size:14px}
+.reload:hover{color:var(--hot)}
 .reload i{position:relative;width:24px;height:24px;display:grid;place-items:center}
 .reload i:before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--hot) var(--left),#ffffff36 0);mask:radial-gradient(transparent 57%,black 60%)}
-.reload i:after{content:'↻';font:15px Arial}
+.reload i svg{position:relative;width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #ptr{position:fixed;inset:0 0 auto;z-index:12;height:0;overflow:hidden;text-align:center;line-height:42px;background:#182023;color:var(--hot)}
 /* The first third of the road stays clear for the price. */
 #world{position:relative;isolation:isolate;display:flex;align-items:center;min-height:clamp(450px,38vw,642px);background:#0b1114;color:white;padding:44px var(--gutter)}
@@ -150,7 +149,7 @@ footer a:hover,.register:hover{text-decoration:underline}
  .below{padding:0 4%}
  .rows{column-gap:2%}
  .row{gap:10px;padding-inline:8px}
- .costbar{left:62px}
+
  #calc{gap:3%;padding:28px 3%}
  .deal{padding-left:9%}
  .hud{width:35%}
@@ -178,13 +177,12 @@ footer a:hover,.register:hover{text-decoration:underline}
  .logo svg{width:27px}
  #location{position:static}
  summary{gap:5px;font-size:14px;min-width:0}
- summary b{max-width:min(36vw,calc(100vw - 280px))}
+ summary b{max-width:min(36vw,calc(100vw - 229px))}
  summary svg{width:16px}
  summary:after{width:5px;height:5px}
  #onboard .flex{flex-wrap:nowrap}
  .picker{right:12px;top:calc(100% - 2px);width:calc(100% - 24px)}
- #sound span{display:none}
- #sound,.reload{min-width:44px;justify-content:center}
+ .reload{min-width:44px;justify-content:center}
  #world{display:grid;grid-template-columns:100%;min-height:0;padding:0 0 17px;touch-action:pan-y pinch-zoom}
  .scene{position:relative;inset:auto;aspect-ratio:1.75;max-height:365px;width:100%;grid-row:1}
  .scene:after{background:linear-gradient(0deg,#0b1114,transparent 23%)}
@@ -218,7 +216,7 @@ footer a:hover,.register:hover{text-decoration:underline}
  .row strong{font-size:19px}
  .row b{font-size:22px}
  .row small,.row b small{font-size:12px}
- .costbar{left:47px;width:calc((100% - 116px)*var(--percent))}
+
  .map{margin:0;min-width:44px}
  .map svg{width:18px}
  #calc{margin:26px 0 0;padding:22px 16px;grid-template-columns:1fr 1fr;gap:18px 12px}
@@ -270,3 +268,69 @@ footer a:hover,.register:hover{text-decoration:underline}
 #resume-film{position:absolute;top:24px;right:var(--gutter);margin-top:50px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid #ffffff50;background:#10171bd9;color:white}
 #resume-film svg{width:22px;fill:currentColor}
 @media(max-width:760px){#resume-film{top:10px;left:var(--gutter);right:auto;margin:0}}
+
+.tools,.metrics,.month,.expense,.forecast,.tripData{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tools{margin:0 0 10px;font-size:14px;color:var(--steel)}
+.tools select,dialog input,#extraKm{font:inherit;color:white;background:#20282e;border:1px solid #ffffff36;border-radius:9px;padding:10px;min-height:44px}
+.tools select{margin-left:4px;cursor:pointer}
+#onlyFav,.star,.close,.month button{min-height:44px}
+.star,.close,.month button{min-width:44px;font-size:24px;color:var(--steel)}
+.star[aria-pressed=true],#onlyFav[aria-pressed=true],.star:hover{color:#ffd08c}
+.brand{height:40px;width:40px;flex:none;object-fit:contain;background:#fff;padding:3px;border-radius:10px}
+.plain{display:grid;place-items:center;background:#262f36;color:#dce1e4;font:600 19px var(--display)}
+.row{gap:13px;padding-inline:4px}
+.costbar{left:57px;width:calc((100% - 145px)*var(--percent))}
+.station-line:has([aria-pressed=true]) .row b{color:#ffdc9e}
+.is-best span:before{content:'◆';margin-right:7px;font-size:10px;vertical-align:2px}
+#needle{transform-origin:100px 102px;transition:transform .42s cubic-bezier(.2,.8,.25,1)}
+.pg-bar i{transform-origin:left;animation:stretch .55s both}
+@keyframes stretch{from{transform:scaleX(0)}}
+.pg-row:active .pg-bar i{background:color-mix(in srgb,var(--c) 44%,transparent)}
+#extra,#history{border-top:1px solid var(--line);margin-top:30px}
+#extra{padding-top:22px}
+#extra p,#trend p,#expenses small,.forecast small,#hours small{color:var(--steel);font-size:14px}
+#extra p,#trend p{margin:8px 0}
+#extraKm{font-size:16px;width:90px}
+#net,.metrics b{font:600 25px var(--display)}
+#net{text-align:right}
+.tripData{margin:16px 0}
+.curve{display:block;width:100%;height:145px;background:#1a22284d;border-radius:8px;cursor:crosshair;margin:12px 0}
+#scrub{width:100%;height:35px;accent-color:var(--hot);margin:0}
+.metrics{margin:10px 0}
+#reading{font-size:14px}
+.gold{padding:10px 15px;min-height:44px;background:var(--hot);color:#171717;border-radius:10px;font-weight:600}
+.month{background:#242d34;border-radius:10px}
+.expense,.forecast{width:100%;padding:14px 0;border-top:1px solid var(--line);text-align:left}
+.expense span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.expense b{min-width:80px;text-align:right}
+dialog{color-scheme:dark;--line:#ffffff2e;--steel:#c8d1d8;width:min(410px,94vw);padding:24px 20px;background:#273137;color:white;border:1px solid var(--line);border-radius:20px;max-height:90dvh}
+dialog::backdrop{background:#02090ec9}
+.close{position:absolute;top:14px;right:10px}
+dialog h2{margin-bottom:20px}
+dialog label,dialog input,dialog .gold,.forecast small{display:block;width:100%}
+dialog input{margin:5px 0 14px;min-width:0;font-size:16px}
+.forecast span{flex:1;padding-left:12px}
+#hours p{margin-bottom:18px}
+#noFav{padding:12px 0}
+@media(max-width:760px){
+ .row{gap:8px;padding:14px 0}
+ .brand{width:31px;height:31px;border-radius:7px;padding:2px}
+ .star{margin-left:-5px}
+ .map{margin-right:-5px}
+ .costbar{left:39px;width:calc((100% - 112px)*var(--percent))}
+ .tools,.tools select{font-size:13px}
+ .tools select{padding-inline:7px}
+ #net{font-size:20px}
+ .tripData label{font-size:13px}
+ #extraKm{width:72px;margin-left:4px}
+ #extra p,.forecast small,#expenses small{font-size:13px}
+ .card-head h2{font-size:25px}
+ .metrics{font-size:13px}
+}
+@media(max-width:380px){
+ .tools label{font-size:0}
+ .row strong{font-size:17px}
+ .row{gap:6px}
+ .row b{font-size:20px}
+ .row b small{font-size:11px}
+}
