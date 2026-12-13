@@ -20,7 +20,7 @@ function clearArea(){
  area='';st.stations=[];st.updated=null;st.prevPrices={};current=0;list=[];
 }
 function bindArea(pos,saved){
- const key=[st.useGps?'gps':'city',Number(pos.lat).toFixed(3),Number(pos.lng).toFixed(3),st.radius].join('/');
+ const key=[st.useGps?'gps':'city',Number(pos.lat).toFixed(3),Number(pos.lng).toFixed(3),MAX_RADIUS].join('/');
  if(area===key)return;
  clearArea();area=key;
  if(saved?.area===key&&Array.isArray(saved.stations)){
