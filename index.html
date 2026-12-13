@@ -1,33 +1,54 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Tank · Mokka 2025</title>
-<meta name="theme-color" content="#07090c">
+<meta name="theme-color" content="#101618">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="icon" href="./icon-192.png" type="image/png">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Tank">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./nb3.css?v=nb3-4">
+  <link rel="preload" href="typefaces/barlow-semi-condensed.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="touring.css">
 </head>
-<body><div id="ptr"><span id="ptr-text">Ziehen</span></div><main>
-<header><div class="logo"><i></i>TANK<span>Mokka 2025</span><em class="plate-tag" aria-hidden="true"><b>D</b>H · ML 431</em></div>
-<div class="controls">
-<button id="sound" aria-pressed="false" aria-label="Ton umschalten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 9h4l6-5v16l-6-5H3zM17 8q4 4 0 8m3-11q6 7 0 14"/></svg><span>Ton</span></button></div><nav id="nav"></nav></header>
-<div class="location-bar"><div id="setup"></div><div id="status"></div></div>
+<body>
+<div id="ptr"><span id="ptr-text">Ziehen</span></div>
+<main>
+<header>
+ <div class="logo"><svg viewBox="0 0 42 26" aria-hidden="true"><path d="M8 1H42L38 8H4ZM16 11H26L18 25H8ZM30 11H36L28 25H22Z"/></svg>TANK</div>
+ <span class="model">Opel Mokka <b>2025</b></span>
+ <div id="location"><div id="setup"></div></div>
+ <div class="controls">
+ <button id="sound" aria-pressed="false" aria-label="Ton umschalten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 9h4l6-5v16l-6-5H3zM17 8q4 4 0 8m3-11q6 7 0 14"/></svg><span>Ton</span></button></div><nav id="nav"></nav></header>
 <section id="world">
-<a id="weather" href="https://open-meteo.com/" target="_blank" rel="noopener" aria-live="polite">Wetter …</a>
-<div class="scene">
-  <img class="poster" src="nb3/drive-hml431-night.webp" alt="Schwarzer Opel Mokka 2025 H ML 431 unterwegs">
-  <img class="poster sunlit" data-day="nb3/drive-hml431-day.webp" alt="">
+ <div class="scene" role="img" aria-label="Schwarzer Opel Mokka, H ML 431, auf der Autobahn">
+  <video class="night-film" autoplay loop muted playsinline preload="auto" poster="mokka-2025/mokka-drive-night-poster.webp">
+    <source src="mokka-2025/mokka-drive-night.webm" type="video/webm">
+    <source src="mokka-2025/mokka-drive-night.mp4" type="video/mp4">
+  </video>
+  <video class="day-film" autoplay loop muted playsinline preload="auto" poster="mokka-2025/mokka-drive-day-poster.webp">
+    <source src="mokka-2025/mokka-drive-day.webm" type="video/webm">
+    <source src="mokka-2025/mokka-drive-day.mp4" type="video/mp4">
+  </video>
   <canvas id="rain" aria-hidden="true"></canvas>
-</div>
-<div id="info" aria-live="polite"></div>
-<div class="switch"><button aria-label="Vorige Station" onclick="selectStation(current-1)">←</button><span id="stage"></span><button aria-label="Nächste Station" onclick="selectStation(current+1)">→</button></div>
-<div class="caption" id="caption">Mokka 2025 · H ML 431</div></section>
-<div id="saving"></div><section><div class="title"><h2>Stationen</h2><div class="tabs" id="tabs"></div></div><div class="rows" id="rows"></div></section>
+ </div>
+ <a id="weather" href="https://open-meteo.com/" target="_blank" rel="noopener" aria-live="polite">Wetter …</a>
+ <div class="hud">
+  <div id="info" aria-live="polite"></div>
+  <div id="onboard"></div>
+  <div id="saving"></div>
+ </div>
+ <div class="switch">
+  <button aria-label="Vorige Station" onclick="selectStation(current-1)">←</button>
+  <span id="stage"></span>
+  <button aria-label="Nächste Station" onclick="selectStation(current+1)">→</button>
+ </div>
+</section>
+<div class="below">
+<section id="stations">
+ <div class="title"><h2>Stationen</h2><span id="status" role="status"></span><div class="tabs" id="tabs"></div></div>
+ <div class="rows" id="rows"></div>
+</section>
 <section id="calc">
 <div class="range">
  <div class="dial">
@@ -43,10 +64,7 @@
 <div class="slider">
  <div class="mokka-stage">
   <div class="tank-level"><span>Opel Mokka · 44 L</span><span id="level" title="Anteil der Tankfüllung am 44-Liter-Tank"></span></div>
-  <div class="mokka-wrap">
-   <img class="mokka-cutout" src="nb3/mokka-profile.webp" alt="Opel Mokka 2025 Seitenprofil">
-   <div class="tank-beam" aria-hidden="true"><i></i></div>
-  </div>
+  <div class="tank-beam" aria-hidden="true"></div>
  </div>
  <div class="amount"><span class="tiny">Tankbudget</span><output id="cash"></output></div>
  <input id="amount" type="range" min="5" max="100" step="1" value="40" aria-label="Betrag" oninput="budget(+this.value)">
@@ -58,7 +76,7 @@
 </div>
 </section>
 <section id="spread"></section>
-<footer><a href="./klassik.html">Klassik · LED & Tankanzeige</a><a href="https://creativecommons.tankerkoenig.de/" target="_blank" rel="noopener">Tankerkönig</a><a href="https://open-meteo.com/" target="_blank" rel="noopener">Wetter · Open-Meteo</a></footer></main>
+<footer><a href="./klassik.html">Klassik · LED & Tankanzeige</a><a href="https://creativecommons.tankerkoenig.de/" target="_blank" rel="noopener">Tankerkönig</a><a href="https://open-meteo.com/" target="_blank" rel="noopener">Wetter · Open-Meteo</a></footer></div></main>
 <script>
 const LS = { key:'t_key', radius:'t_radius', cache:'t_cache', gps:'t_gps', loc:'t_loc' };
 const FALLBACK = { lat: 52.3759, lng: 9.7320, city: 'Hannover' };
@@ -158,7 +176,7 @@ async function load() {
         st.key = '';
         throw new Error('API-Key ungültig. Bitte erneut eingeben.');
       }
-      throw new Error(data.message || 'API-Fehler');
+      throw new Error('Tankerkönig ist nicht verfügbar.');
     }
     const prev = {};
     st.stations.forEach(s => { if (num(s[FUEL])) prev[s.id] = s[FUEL]; });
@@ -244,7 +262,10 @@ $('sound').onclick=()=>{
  audio??=new AudioContext();audio.resume();sound=true;
  $('sound').setAttribute('aria-pressed','true');note(660,.14,.045)
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden)mute()});
+document.addEventListener('visibilitychange',()=>{
+ if(!sound)return;
+ if(document.hidden){engine?.stop();audio.suspend()}else audio.resume();
+});
 
 let parked=null;
 const world=$('world'),rain=$('rain'),ctx=rain.getContext('2d');
@@ -265,22 +286,11 @@ function weatherType(code){
  if(code===2)return ['cloud','Wolkig'];
  return ['clear',code===1?'Leicht bewölkt':'Klar'];
 }
-let weatherInit=false;
 function paintWeather(data){
  const [type,description]=weatherType(data.weather_code);
  conditions={type,wind:Math.min(1,(data.wind_speed_10m||0)/55),
    density:Math.min(1,.17+(data.precipitation||0)*.35+(type==='storm'?.5:0))};
  const day=!!data.is_day;
- if(weatherInit)document.querySelector('.scene').classList.add('fade');
- weatherInit=true;
- if(day){
-   document.querySelectorAll('img[data-day]').forEach(img=>{
-     if(!img.hasAttribute('src')){
-       img.onload=()=>img.classList.add('ready');
-       img.src=img.dataset.day
-     }
-   });
- }
  world.classList.toggle('day',day);
  world.dataset.sky=type;
  world.style.setProperty('--cloud',Math.max(0,Math.min(1,(data.cloud_cover||0)/100)));
@@ -296,7 +306,7 @@ async function weatherFor(pos,place){
  if(key===locationKey&&(request||Date.now()-weatherAt<weatherInterval))return;
  request?.abort();
  if(key!==locationKey){
-   conditions=null;weatherAt=0;world.dataset.sky='';world.style.removeProperty('--cloud');world.classList.remove('day');
+   conditions=null;weatherAt=0;world.dataset.sky='';world.style.removeProperty('--cloud');
    ctx.clearRect(0,0,rain.width,rain.height);
    $('weather').textContent='Wetter …';$('weather').title=place
  }
@@ -316,7 +326,7 @@ async function weatherFor(pos,place){
    if(conditions&&Date.now()-weatherAt<3600000){
      $('weather').textContent=$('weather').textContent.split(' · alt')[0]+' · alt';
    }else{
-     conditions=null;world.dataset.sky='';world.style.removeProperty('--cloud');world.classList.remove('day');
+     conditions=null;world.dataset.sky='';world.style.removeProperty('--cloud');
      ctx.clearRect(0,0,rain.width,rain.height);
      $('weather').textContent='Wetter offline';$('weather').title=place
    }
@@ -334,23 +344,26 @@ document.addEventListener('visibilitychange',refreshWeather);
 new ResizeObserver(()=>{
  rain.width=rain.clientWidth*1.5;rain.height=rain.clientHeight*1.5;
 }).observe(rain);
-reduce.addEventListener('change',()=>ctx.clearRect(0,0,rain.width,rain.height));
+reduce.addEventListener('change',()=>{ctx.clearRect(0,0,rain.width,rain.height);if(reduce.matches)engine?.stop()});
 function shower(dt){
- const w=rain.width,h=rain.height,fast=world.classList.contains('driving');
+ const w=rain.width,h=rain.height;
  ctx.clearRect(0,0,w,h);
  const snow=conditions.type==='snow';
  const count=Math.floor(drops.length*conditions.density);
  for(let i=0;i<count;i++){
   const d=drops[i],v=(.35+d.z)*dt;
-  d.x=(d.x+v*(fast?1.4:.035+conditions.wind*.4)+(snow?.0007*Math.sin(d.y*11+i):0)+1)%1;
+  d.x=(d.x+v*(.48+conditions.wind*.5)+(snow?.0007*Math.sin(d.y*11+i):0)+1)%1;
   d.y=(d.y+v*(snow?.17:.85))%1.1;
   const x=d.x*w,y=d.y*h;
+  // Keep the plate and headlights clear when the rain intensifies.
+  const distance=Math.hypot((d.x-.38)*6,(d.y-.6)*8);
+  ctx.globalAlpha=Math.min(1,.08+distance*distance)*.74;
   ctx.beginPath();
   if(snow){
     ctx.arc(x,y,.8+2.7*d.z,0,tau);ctx.fillStyle='rgba(255,255,255,'+(.45+.5*d.z)+')';ctx.fill()
   }else{
-    ctx.moveTo(x,y);ctx.lineTo(x-(fast?38:1+conditions.wind*8)*d.z,y-17*d.z);
-    ctx.strokeStyle='rgba(198,226,255,'+(.15+.45*d.z)+')';ctx.lineWidth=.6+d.z;ctx.stroke()
+    ctx.moveTo(x,y);ctx.lineTo(x-(9+conditions.wind*10)*d.z,y-12*d.z);
+    ctx.strokeStyle='rgba(198,226,255,'+(.15+.45*d.z)+')';ctx.lineWidth=.35+.7*d.z;ctx.stroke()
   }
  }
 }
@@ -370,11 +383,25 @@ function gauge(litres){
  $('difference').textContent=best?'✓ Bestpreis':extra?de(extra/100,2)+' € sparen':'< 0,01 € sparen';
  $('basis').textContent=best?'Günstigster Preis im Umkreis':'Bei '+(cheapest.brand||cheapest.name||'Station 1')+' für '+de(litres,1)+' L';
 }
-function startDrive(){
- if(reduce.matches||world.classList.contains('driving'))return;
- world.classList.add('driving');$('caption').textContent='Mokka 2025 · H ML 431';rev()
+// Source elements stay mounted for the entire session, independent of station updates.
+const films=Array.from(world.querySelectorAll('video'));
+function playback(){
+ const moving=!reduce.matches&&!document.hidden;
+ world.classList.toggle('driving',moving);
+ for(const film of films){
+   film.muted=true;
+   film.autoplay=moving;
+   if(moving)film.play().catch(()=>{}); // The poster remains available when autoplay is blocked.
+   else film.pause();
+ }
 }
-startDrive();
+reduce.addEventListener('change',playback);
+document.addEventListener('visibilitychange',playback);
+window.addEventListener('pageshow',playback);
+document.addEventListener('pointerdown',()=>{
+ if(!reduce.matches && films.some(film=>film.paused))playback();
+},{once:true});
+playback();
 function drive(){
  const next=list[current];
  if(next&&parked&&parked.id!==next.id&&!reduce.matches)rev();
@@ -388,7 +415,7 @@ function animate(t){
 }
 requestAnimationFrame(animate);
 function priceColor(t) {
-  const stops = [[77,230,181],[255,176,59],[255,107,91]];
+  const stops = [[47,112,101],[181,121,59],[166,68,42]];
   const x = Math.max(0, Math.min(1, t)) * 2, i = Math.min(1, Math.floor(x)), f = x - i;
   const c = stops[i].map((v, k) => Math.round(v + (stops[i+1][k] - v) * f));
   return `rgb(${c.join(',')})`;
@@ -429,13 +456,13 @@ function renderSpread(list) {
       <p>${priced.length} Stationen, ${de((max - min) * 100, 1)} ct Unterschied</p>
     </div>
     <div class="pg-list">${rowsHtml}</div>
-    <p class="pg-hint">Balkenlänge = Anzahl Stationen zu diesem Preis. Tippen zeigt sie in der Liste.</p>
+    <p class="pg-hint">Je länger der Balken, desto mehr Stationen bieten diesen Preis. Tippen zeigt den ersten Treffer.</p>
   </div>`;
 }
 function focusRow(i) {
   const el = document.getElementById('row-' + i);
   if (!el) return;
-  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.scrollIntoView({ behavior: reduce.matches?'instant':'smooth', block: 'center' });
   el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
 }
 
@@ -460,58 +487,107 @@ function updateRing(){
 }
 setInterval(updateRing,5000);
 document.addEventListener('click',e=>{
- if(!e.target.closest('#loc-results,#loc-inp')&&$('loc-results'))$('loc-results').replaceChildren()
+ const details=document.querySelector('#location details');
+ if(details&&!details.contains(e.target))details.open=false;
+});
+document.addEventListener('keydown',e=>{
+ const details=document.querySelector('#location details[open]');
+ if(details&&e.key==='Escape'){details.open=false;details.querySelector('summary').focus()}
 });
 const ptr_el   = document.getElementById('ptr');
 const ptr_txt  = document.getElementById('ptr-text');
 let ptr_startY = 0, ptr_pulling = false;
-document.addEventListener('touchstart', e => { ptr_startY = st.key && !e.target.closest("input,button,#loc-results") && window.scrollY < 5 ? e.touches[0].clientY : 0; }, { passive: true });
+let gesture=null;
+document.addEventListener('touchstart',e=>{
+ const touch=e.touches[0];
+ gesture=e.touches.length===1&&!e.target.closest('input,button,a,summary,.picker')
+   ? {x:touch.clientX,y:touch.clientY,hero:world.contains(e.target)}:null;
+ ptr_startY=gesture&&st.key&&window.scrollY<5?touch.clientY:0;
+},{passive:true});
 document.addEventListener('touchmove', e => {
-  if (!ptr_startY || st.loading) return;
+  if(!gesture||st.loading)return;
+  const dx=Math.abs(e.touches[0].clientX-gesture.x);
+  const dyAbs=Math.abs(e.touches[0].clientY-gesture.y);
+  if(!gesture.axis&&Math.max(dx,dyAbs)>8)gesture.axis=dx>dyAbs?'x':'y';
+  if(!ptr_startY||gesture.axis!=='y')return;
   const dy = e.touches[0].clientY - ptr_startY;
   if (dy > 4) { ptr_pulling = true; const h = Math.min(dy * 0.75, 56); ptr_el.style.height = h + 'px'; ptr_txt.textContent = h >= 30 ? 'Loslassen' : 'Ziehen'; }
 }, { passive: true });
-document.addEventListener('touchend', () => {
+document.addEventListener('touchend', e => {
+  if(gesture?.hero&&gesture.axis==='x'&&list.length>1){
+    const dx=e.changedTouches[0].clientX-gesture.x;
+    const dy=e.changedTouches[0].clientY-gesture.y;
+    if(Math.abs(dx)>Math.max(52,Math.abs(dy)*1.6))selectStation(current+(dx<0?1:-1));
+  }
+  gesture=null;
   if (ptr_pulling && parseInt(ptr_el.style.height) >= 30) { ptr_el.style.height = '46px'; ptr_txt.textContent = 'Lädt …'; load().finally(() => { ptr_el.style.height = '0'; }); }
   else { ptr_el.style.height = '0'; }
   ptr_startY = 0; ptr_pulling = false;
 }, { passive: true });
 
+document.addEventListener('touchcancel',()=>{
+ gesture=null;ptr_startY=0;ptr_pulling=false;ptr_el.style.height='0';
+},{passive:true});
+// Keep the results scrollable above the on-screen keyboard.
+function sizePicker(){
+ const box=$('loc-results');
+ if(!box||!box.closest('details[open]'))return;
+ const view=window.visualViewport;
+ const bottom=view?view.height+view.offsetTop:innerHeight;
+ box.style.maxHeight=Math.min(300,Math.max(72,bottom-box.getBoundingClientRect().top-28))+'px';
+}
+window.visualViewport?.addEventListener('resize',sizePicker);
+window.visualViewport?.addEventListener('scroll',sizePicker);
 function render(){
- $('nav').innerHTML=(st.key?'<button class="reload" onclick="load()" aria-label="Aktualisieren"><i></i>↻ Laden</button>':'');
+ $('nav').innerHTML=(st.key?'<button class="reload" onclick="load()" aria-label="Aktualisieren"><i></i><span>Aktualisieren</span></button>':'');
  updateRing();
+ const host=st.key?$('location'):$('onboard');
+ if($('setup').parentNode!==host)host.append($('setup'));
+ $('stations').hidden=!st.key;
  if(!st.key){
    $('setup').innerHTML='<form class="flex"><input type="password" id="key" placeholder="Tankerkönig API-Key" autocomplete="off" required><button class="action">Starten</button></form><a class="register" href="https://creativecommons.tankerkoenig.de/" target="_blank" rel="noopener">Kostenlosen API-Key anfordern ↗</a>';
+   if(st.error){
+     const error=document.createElement('p');
+     error.setAttribute('role','alert');error.textContent=st.error;
+     $('setup').prepend(error);
+   }
    $('setup').querySelector('form').onsubmit=e=>{e.preventDefault();st.key=$('key').value.trim();st.pendingKey=true;load()};
  }else if(!$('loc-inp')?.matches(':focus')){
-   $('setup').innerHTML=`<div class="location"><details><summary>${st.useGps&&st.gpsPos?'GPS':escapeHtml(st.ipLoc?.city||'Standort')} <span>Standort ändern</span></summary>
-   <div class="flex"><input id="loc-inp" placeholder="Stadt suchen"><button class="key" onclick="toggleGps()">GPS ${st.useGps?'aus':'an'}</button></div><div id="loc-results"></div></details></div>`;
+   $('setup').innerHTML=`<div class="location"><details><summary aria-label="Standort ändern"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10q0 5-7 12Q5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><b>${st.useGps&&st.gpsPos?'GPS':escapeHtml(st.ipLoc?.city||'Standort')}</b></summary><div class="picker">
+   <div class="flex"><input id="loc-inp" autocomplete="off" aria-label="Stadt suchen" placeholder="Stadt suchen"><button class="key" onclick="toggleGps()">GPS ${st.useGps?'aus':'an'}</button></div><div id="loc-results"></div></div></details></div>`;
+   const picker=$('loc-inp').closest('details');
+   picker.ontoggle=()=>{if(picker.open)sizePicker()};
    $('loc-inp').oninput=e=>{const q=e.target.value.trim();clearTimeout(st.locSearch.timer);st.locSearch.timer=setTimeout(()=>searchCities(q),300)};
  }
- $('status').innerHTML=st.error?'Laden fehlgeschlagen · '+escapeHtml(st.error):st.loading?'Preise werden geladen …':'<span id="upd-t">'+ago(st.updated)+'</span>';
+ $('status').innerHTML=st.error?''+escapeHtml(st.error):st.loading?'Preise werden geladen …':'<span id="upd-t">'+ago(st.updated)+'</span>';
  const old=current>0?list[current]?.id:null;
  list=st.key?sortedStations().filter(s=>s.isOpen&&num(s.e10)):[];
- $('tabs').innerHTML=RADII.map(r=>`<button onclick="radius(${r})" class="${r===st.radius?'on':''}">${r} km</button>`).join('');
+ $('tabs').innerHTML=RADII.map(r=>`<button onclick="radius(${r})" aria-pressed="${r===st.radius}" class="${r===st.radius?'on':''}">${r} km</button>`).join('');
  $('rows').innerHTML=st.key?sortedStations().map(stationRow).join(''):'';
  $('spread').innerHTML=renderSpread(list);
  $('calc').hidden=!list.length;
  selectStation(Math.max(0,list.findIndex(s=>s.id===old)));
 }
-function radius(r){st.radius=r;lsSet(LS.radius,r);list=[];load()}
+function radius(r){st.radius=r;lsSet(LS.radius,r);list=[];current=0;load()}
 function selectStation(i,scroll=false){
  $('saving').textContent='';
- if(!list.length){drive();$('info').textContent=st.loading?'Suche …':!st.key?'Gib deinen API-Key ein.':'Keine offene Station mit E10-Preis.';return}
+ document.querySelector('.switch').hidden=list.length<2;
+ if(!list.length){
+   drive();
+   $('info').innerHTML=!st.key?'<h1>Super E10 in deiner Nähe</h1><p>Mit deinem Tankerkönig-Schlüssel startest du den Preisvergleich.</p>':st.loading?'Preise werden geladen …':st.error?'Preise nicht verfügbar.':'Keine offene Station mit E10-Preis.';
+   return
+ }
  current=(i+list.length)%list.length;
  const s=list[current],p=de(s.e10,3),delta=(s.e10-list[0].e10)*100;
  drive();
  const saving=(list.reduce((sum,x)=>sum+x.e10,0)/list.length-s.e10)*CAR.tank;
- if(saving>=.5)$('saving').textContent='44 L kosten hier '+de(saving,2)+' € weniger als im Schnitt.';
- $('info').innerHTML=`<div class="pick"><div class="rank${delta?'':' is-best'}">Super E10 · ${delta?'+'+de(delta,1)+' ct/L':'Bestpreis'}</div>
+ if(saving>=.5)$('saving').textContent='Bei 44 L sparst du '+de(saving,2)+' € gegenüber dem Schnitt.';
+ $('info').innerHTML=`<div class="pick"><div class="rank${delta?'':' is-best'}">Super E10 <span>${delta?'+'+de(delta,1)+' ct/L':'Bestpreis'}</span></div>
  <div class="price">${p.slice(0,-1)}<sup>${p.slice(-1)}</sup><small>€/L</small></div>
- <h1>${escapeHtml(s.brand||s.name)}</h1><p class="sub">${escapeHtml([s.street,s.houseNumber,s.place].filter(Boolean).join(' '))} · ${de(s.dist,1)} km</p>
+ <h1>${escapeHtml(s.brand||s.name)}</h1><p class="sub">${escapeHtml([s.street,s.houseNumber,s.place].filter(Boolean).join(' '))} <span>· ${de(s.dist,1)} km</span></p>
  <a class="route" href="${mapsUrl(s)}" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21.8 2.2 14 22l-3.1-8.9L2 10Z"/></svg>Route starten</a></div>`;
  document.querySelectorAll('.row').forEach((el,j)=>el.setAttribute('aria-pressed',j===current));
- if(scroll)world.scrollIntoView({block:'nearest'});
+ if(scroll)world.scrollIntoView({block:'nearest',behavior:reduce.matches?'instant':'smooth'});
  budget(st.euros,false)
 }
 document.querySelectorAll('[data-val]').forEach(b=>b.onclick=()=>budget(+b.dataset.val));
