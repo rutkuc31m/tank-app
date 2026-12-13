@@ -345,14 +345,14 @@ dialog input{margin:5px 0 14px;min-width:0;font-size:16px}
 .say strong{color:var(--hot);font-weight:600}.say em{font-style:normal}.say em.good{color:var(--good)}.say em.bad{color:var(--bad)}
 .tip{margin-top:14px;background:#efb57424;border:1px solid #efb57466;border-radius:12px;padding:12px 14px;font-size:16px}
 .slot{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:12px 0;border-top:1px solid #ffffff1f;font-size:16px}
-.slot:first-child{border-top:0}.slot small,.day small{display:block;color:#c3cacd;font-size:13px}
-.slot b,.day b{font:600 22px var(--display)}
+.slot:first-child{border-top:0}.slot small,:where(#trend) .day small{display:block;color:#c3cacd;font-size:13px}
+.slot b,:where(#trend) .day b{font:600 22px var(--display)}
 .pill{font-size:12px;font-weight:600;border-radius:99px;padding:4px 10px;color:#13191c;min-width:68px;text-align:center}
 .slot.best{background:#8fe3bf1a;border-radius:10px;padding-inline:10px;border-color:transparent}
-.day{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid #ffffff1f;font-size:16px}
-.day:first-child{border-top:0}.day span{font:600 18px var(--display)}.day .today{color:var(--hot)}
-.day.top b{color:var(--good)}.day.top span:after{content:' ★';color:var(--good)}
-.day.region b{color:#c3cacd;font-size:19px}
+:where(#trend) .day{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid #ffffff1f;font-size:16px}
+:where(#trend) .day:first-child{border-top:0}:where(#trend) .day span{font:600 18px var(--display)}:where(#trend) .day .today{color:var(--hot)}
+:where(#trend) .day.top b{color:var(--good)}:where(#trend) .day.top span:after{content:' ★';color:var(--good)}
+:where(#trend) .day.region b{color:#c3cacd;font-size:19px}
 #trend .credit{display:block;margin-top:12px;color:#c3cacd;font-size:12px}
 #trend .credit a{text-decoration:underline}
 /* Lohnt sich der Umweg? */

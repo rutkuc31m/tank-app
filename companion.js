@@ -36,7 +36,7 @@ function openWeather(){
   if(i<first||(i-first)%2||t-forecast.time[first]>=12*3600)return;
   const time=new Date(t*1000).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'});
   const rain=forecast.precipitation_probability?.[i];
-  rows.push(`<div class="forecast"><time>${time}</time><span>${weatherType(forecast.weather_code[i])[1]}<small>Regenrisiko ${rain==null?'–':Number(rain)+' %'}</small></span><b>${Math.round(forecast.temperature_2m[i])} °C</b></div>`);
+  rows.push(`<div class="forecast"><time>${time}</time><span>${weatherType(forecast.weather_code[i])[1]}<small>Regenrisiko ${rain==null?'–':Number(rain)+' %'}</small>${Number.isFinite(rain)?`<i class="rain-track" aria-hidden="true" style="--rain:${Math.min(100,Math.max(0,rain))}%"></i>`:''}</span><b>${Math.round(forecast.temperature_2m[i])} °C</b></div>`);
  });
  $('hours').innerHTML='<p>'+escapeHtml(weatherPlace)+' · '+escapeHtml($('weather').textContent)+'</p><h3>Nächste 12 Stunden</h3>'+(rows.join('')||'<p>Keine Stundenprognose verfügbar.</p>')+'<small>Open-Meteo</small>';
  if(!$('weatherDialog').open)$('weatherDialog').showModal();
@@ -139,10 +139,11 @@ function showHistory(){
  const best=blocks.length>2?blocks.reduce((a,b)=>b[4]<a[4]?b:a):null;
  const tip=best?`Meist am günstigsten <b>${best[0].toLowerCase()} (${best[1]})</b>.`
   :'Laut ADAC meist <b>kurz vor 12 Uhr</b> – um 12 Uhr dürfen Tankstellen die Preise erhöhen.';
- let light,facts,say;
+ let light,facts,say,scale='';
  if(own){
   const lo=day.reduce((a,b)=>b[1]<a[1]?b:a),hi=day.reduce((a,b)=>b[1]>a[1]?b:a);
   const avg=day.reduce((sum,p)=>sum+p[1],0)/day.length,pos=hi[1]>lo[1]?(price-lo[1])/(hi[1]-lo[1]):0,diff=price-avg;
+  if(hi[1]>lo[1])scale=`<div class="price-scale" aria-hidden="true" style="--position:${pos*100}%"><span>${de(lo[1],3)}</span><i></i><span>${de(hi[1],3)}</span></div>`;
   light=pos<.34?['good','✓','Guter Moment zum Tanken','Der Preis liegt im unteren Bereich der letzten 24 Stunden.']
    :pos<.67?['mid','~','Geht so','Mittleres Niveau der letzten 24 Stunden.']:['bad','!','Lieber warten','Gerade eher teuer im Vergleich zu den letzten 24 Stunden.'];
   facts=`<li>Jetzt<b>${de(price,3)} €</b></li><li>Günstigster (24 h)<b>${de(lo[1],3)} € · ${clock(lo[0])}</b></li><li>Teuerster (24 h)<b>${de(hi[1],3)} € · ${clock(hi[0])}</b></li>`;
@@ -156,13 +157,13 @@ function showHistory(){
   facts=`<li>Jetzt hier<b>${de(price,3)} €</b></li><li>Ø ${escapeHtml(region.name)} (7 Tage)<b>${de(ndsAvg,3)} €</b></li><li>Günstigster Tag<b>${weekday(low.date)} · ${de(low.e10,3)} €</b></li>`;
   say=(Math.abs(diff)<.0005?'Das ist <em>genau der Schnitt</em>':'Das ist <em class="'+(diff<0?'good':'bad')+'">'+ct(diff)+' '+(diff<0?'günstiger':'teurer')+'</em> als der Schnitt')+` in ${escapeHtml(region.name)} der letzten 7 Tage.`;
  }
- let html=title+`<div class="hist-card"><div class="light"><i class="${light[0]}">${light[1]}</i><div><b>${light[2]}</b><small>${light[3]}</small></div></div><ul class="facts">${facts}</ul></div>`
-  +`<div class="hist-card"><p class="say">Gerade kostet E10 <strong>${de(price,3)} €</strong>. ${say}</p><div class="tip">💡 Tipp: ${tip}</div></div>`;
+ let html=title+`<div class="hist-card"><div class="light"><i class="${light[0]}">${light[1]}</i><div><b>${light[2]}</b><small>${light[3]}</small></div></div>${scale}<ul class="facts">${facts}</ul></div>`
+  +`<div class="hist-card"><p class="say">Gerade kostet E10 <strong>${de(price,3)} €</strong>. ${say}</p><div class="tip"><span>Tipp</span> ${tip}</div></div>`;
  if(blocks.length>2){
   const bmin=Math.min(...blocks.map(b=>b[4])),bmax=Math.max(...blocks.map(b=>b[4]));
-  html+='<h3>Wann tanken?</h3><div class="hist-card">'+blocks.map(([n,r,,,p])=>{
+  html+='<section class="periods"><h3>Wann tanken?</h3><div class="hist-card">'+blocks.map(([n,r,,,p])=>{
    const f=bmax>bmin?(p-bmin)/(bmax-bmin):0,[c,l]=f<.25?['good','günstig']:f<.7?['mid','mittel']:['bad','teuer'];
-   return `<div class="slot${p===bmin?' best':''}"><span>${n}<small>${r}</small></span><span class="pill ${c}">${l}</span><b>${de(p,3)}</b></div>`}).join('')+'</div>';
+   return `<div class="slot${p===bmin?' best':''}"><span>${n}<small>${r}</small></span><span class="pill ${c}">${l}</span><b>${de(p,3)}</b></div>`}).join('')+'</div></section>';
  }
  // One row per day: own lowest price where we have readings, otherwise the regional average.
  const rows=[];
@@ -175,7 +176,7 @@ function showHistory(){
  }
  if(rows.length>1){
   const mixed=rows.some(r=>r[4])&&rows.some(r=>!r[4]),dmin=mixed?null:Math.min(...rows.map(r=>r[2]));
-  html+='<h3>Preise der Woche</h3><div class="hist-card">'+rows.map(([d,i,p,note,isRegion])=>`<div class="day${p===dmin?' top':''}${isRegion?' region':''}"><span class="${i?'':'today'}">${i?d.toLocaleDateString('de-DE',{weekday:'short'}):'Heute'}</span><small>${d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})} · ${escapeHtml(note)}</small><b>${de(p,3)}</b></div>`).join('')+'</div>';
+  html+='<section class="periods"><h3>Preise der Woche</h3><div class="hist-card">'+rows.map(([d,i,p,note,isRegion])=>`<div class="day${p===dmin?' top':''}${isRegion?' region':''}"><span class="${i?'':'today'}">${i?d.toLocaleDateString('de-DE',{weekday:'short'}):'Heute'}</span><small>${d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})} · ${escapeHtml(note)}</small><b>${de(p,3)}</b></div>`).join('')+'</div></section>';
  }
  if(nds.length&&(!own||rows.some(r=>r[4])))html+='<small class="credit">Ø '+escapeHtml(region.name)+': <a href="https://derspritfuchs.de/open-data" target="_blank" rel="noopener">SpritFuchs</a> / Tankerkönig, CC BY-NC-SA 4.0. Wird durch eigene Messungen ersetzt.</small>';
  $('trend').innerHTML=html;
