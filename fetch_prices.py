@@ -1,5 +1,5 @@
 import requests, json, os
-from datetime import datetime, date
+from datetime import datetime, date, timezone
 
 API_KEY = os.environ['TANKERKOENIG_API_KEY']
 LAT, LNG, RAD = 52.3759, 9.7320, 10
@@ -12,8 +12,8 @@ def main():
         raise Exception(f"API-Fehler: {data.get('message')}")
 
     stations = data.get('stations', [])
-    open_e10 = [s['e10'] for s in stations if s.get('isOpen') and s.get('e10', 0) > 0]
-    all_e10  = [s['e10'] for s in stations if s.get('e10', 0) > 0]
+    open_e10 = [s['e10'] for s in stations if s.get('isOpen') and (s.get('e10') or 0) > 0]
+    all_e10  = [s['e10'] for s in stations if (s.get('e10') or 0) > 0]
 
     if not all_e10:
         raise Exception("Keine E10-Preise gefunden")
@@ -40,7 +40,17 @@ def main():
     days.sort(key=lambda x: x['date'])
     days = days[-7:]
 
+    # Optional background samples for the existing Hannover feed.
+    # Record prices only; never publish the API key or user location.
+    now = int(datetime.now(timezone.utc).timestamp() * 1000)
+    samples = [s for s in result.get('samples', []) if s[0] >= now - 7 * 86400000]
+    quotes = {s['id']: round(s['e10'] * 1000) for s in stations
+              if s.get('id') and s.get('isOpen') and (s.get('e10') or 0) > 0}
+    if quotes:
+        samples.append([now, quotes])
+
     out = {
+        'samples': samples,
         'updated': datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'),
         'region':  'Hannover',
         'days':    days,

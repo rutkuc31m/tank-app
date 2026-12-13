@@ -1,15 +1,15 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Tank · Mokka 2025</title>
 <meta name="theme-color" content="#101618">
-  <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="icon" href="./icon-192.png" type="image/png">
+  <link rel="icon" href="./mokka.svg" type="image/svg+xml">
+  <link rel="icon" href="./mokka-192.png" type="image/png">
   <link rel="manifest" href="./manifest.json">
-  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./mokka-180.png">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Tank">
   <link rel="preload" href="typefaces/barlow-semi-condensed.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="touring.css?v=titanium2">
+  <link rel="stylesheet" href="touring.css?v=club">
 </head>
 <body>
 <div id="ptr"><span id="ptr-text">Ziehen</span></div>
@@ -18,8 +18,7 @@
  <div class="logo"><svg viewBox="0 0 42 26" aria-hidden="true"><path d="M8 1H42L38 8H4ZM16 11H26L18 25H8ZM30 11H36L28 25H22Z"/></svg>TANK</div>
  <span class="model">Opel Mokka <b>2025</b></span>
  <div id="location"><div id="setup"></div></div>
- <div class="controls">
- <button id="sound" aria-pressed="false" aria-label="Ton umschalten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 9h4l6-5v16l-6-5H3zM17 8q4 4 0 8m3-11q6 7 0 14"/></svg><span>Ton</span></button></div><nav id="nav"></nav></header>
+ <nav id="nav"></nav></header>
 <section id="world">
  <div class="scene" role="img" aria-label="Schwarzer Opel Mokka, H ML 431, auf der Autobahn">
   <video class="night-film" autoplay loop muted playsinline preload="auto" poster="mokka-2025/mokka-drive-night-poster.webp">
@@ -35,7 +34,7 @@
   <canvas id="rain" aria-hidden="true"></canvas>
  </div>
  <button id="resume-film" hidden aria-label="Video starten" title="Video starten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button>
- <a id="weather" href="https://open-meteo.com/" target="_blank" rel="noopener" aria-live="polite">Wetter …</a>
+ <button id="weather" aria-haspopup="dialog" aria-live="polite" onclick="openWeather()">Wetter …</button>
  <div class="hud">
   <div id="info" aria-live="polite"></div>
   <div id="onboard"></div>
@@ -50,7 +49,8 @@
 <div class="below">
 <section id="stations">
  <div class="title"><h2>Stationen</h2><span id="status" role="status"></span><div class="tabs" id="tabs"></div></div>
- <div class="rows" id="rows"></div>
+ <div class="tools"><button id="onlyFav" aria-pressed="false">☆ Favoriten</button><label>Route <select id="maps" aria-label="Karten-App"><option value="apple">Apple Karten</option><option value="google">Google Maps</option></select></label></div>
+ <div class="rows" id="rows"></div><p id="noFav" hidden>Hier gibt es noch keine Favoriten. Tippe auf den Stern einer Station.</p>
 </section>
 <section id="calc">
 <div class="range">
@@ -59,7 +59,7 @@
    <path d="M12 102 A88 88 0 0 1 188 102" pathLength="100" stroke="rgba(255,255,255,.1)"/>
    <path id="arc" d="M12 102 A88 88 0 0 1 188 102" pathLength="100" stroke="var(--hot)" stroke-dasharray="0 100"/>
    <path d="M22 102 A78 78 0 0 1 178 102" pathLength="100" stroke="rgba(255,255,255,.35)" stroke-width="4" stroke-dasharray=".45 4.55"/>
-  </svg>
+  <g id="needle"><path d="M37 102 L7 98 L3 102 L7 106Z" fill="#ffa857" stroke="#43240e" stroke-width="1.5"/></g></svg>
   <span class="tiny">Reichweite</span><strong id="km"></strong>
  </div>
  <p class="sub" id="liters"></p>
@@ -78,7 +78,19 @@
  <button id="best" class="action" onclick="selectStation(0,true)" hidden>Zum Bestpreis →</button>
 </div>
 </section>
+<section id="extra" hidden>
+ <h2>Lohnt sich der Umweg?</h2>
+ <p id="tripNote"></p>
+ <div class="tripData"><label>Extra-km gesamt <input id="extraKm" min="0" max="999" step=".1" type="number" inputmode="decimal"></label><output id="net"></output></div>
+ <p id="math"></p>
+</section>
 <section id="spread"></section>
+<section id="history" hidden>
+ <div class="card-head"><h2>Preisverlauf</h2><div class="tabs"><button data-hours="24">24 h</button><button data-hours="168">7 Tage</button></div></div>
+ <div id="trend"></div>
+</section>
+</section>
+<dialog id="weatherDialog"><button class="close" aria-label="Schließen" onclick="this.parentNode.close()">×</button><h2>Wetter</h2><div id="hours"></div></dialog>
 <footer><a href="./klassik.html">Klassik · LED & Tankanzeige</a><a href="https://creativecommons.tankerkoenig.de/" target="_blank" rel="noopener">Tankerkönig</a><a href="https://open-meteo.com/" target="_blank" rel="noopener">Wetter · Open-Meteo</a></footer></div></main>
 <script>
 const LS = { key:'t_key', radius:'t_radius', cache:'t_cache', gps:'t_gps', loc:'t_loc' };
@@ -97,7 +109,10 @@ function lsJsonSet(k, v)  { try { localStorage.setItem(k, JSON.stringify(v)); } 
 function num(p)   { return p && p > 0 ? p : null; }
 function de(n, d) { return n.toFixed(d).replace('.', ','); }
 function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
-function mapsUrl(s) { return `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`; }
+function mapsUrl(s) {
+ const dest=Number(s.lat)+','+Number(s.lng);
+ return lsGet('t_maps','google')==='apple'?'https://maps.apple.com/?daddr='+dest+'&dirflg=d':'https://www.google.com/maps/dir/?api=1&destination='+dest;
+}
 function ago(d) {
   if (!d) return '';
   const m = Math.floor((Date.now() - d.getTime()) / 60000);
@@ -105,7 +120,7 @@ function ago(d) {
   if (m < 60) return `vor ${m} Min aktualisiert`;
   return `um ${d.toLocaleTimeString('de-DE', { hour:'2-digit', minute:'2-digit' })} aktualisiert`;
 }
-const cached = lsJson(LS.cache, null);
+
 let st = {
   key:        lsGet(LS.key),
   radius:     parseInt(lsGet(LS.radius, '10')) || 10,
@@ -113,8 +128,8 @@ let st = {
   gpsPos:     null,
   ipLoc:      lsJson(LS.loc, null),
   locSearch:  { query: '', results: [], timer: null },
-  stations:   cached?.stations || [],
-  updated:    cached?.ts ? new Date(cached.ts) : null,
+  stations:   [],
+  updated:    null,
   prevPrices: {},
   euros:      parseInt(lsGet('t_euros', '20')) || 20,
   loading:    false,
@@ -164,11 +179,20 @@ async function load() {
   if (!st.key) return;
   const version=++loadVersion;
   st.lastRequest=Date.now();
+  const saved=lsJson(LS.cache,null);
+  const known=st.useGps?st.gpsPos:st.ipLoc;
+  if(known&&(!st.useGps||Date.now()-st.gpsAt<240000))bindArea(known,saved);
+  else clearArea();
   st.loading = true; st.error = null;
   render();
+  if(!navigator.onLine&&st.updated){
+    st.error='Offline';st.loading=false;render();return;
+  }
   try {
     const pos  = await getPos();
     if(version!==loadVersion)return;
+    bindArea(pos,saved);
+    render();
     weatherFor(pos,pos===st.gpsPos?'GPS':st.ipLoc?.city||FALLBACK.city);
     const url  = `https://creativecommons.tankerkoenig.de/json/list.php?lat=${pos.lat}&lng=${pos.lng}&rad=${st.radius}&sort=dist&type=all&apikey=${encodeURIComponent(st.key)}`;
     const data = await fetch(url,{signal:AbortSignal.timeout(15000)}).then(r => r.json());
@@ -187,7 +211,8 @@ async function load() {
     if (st.pendingKey) { lsSet(LS.key, st.key); st.pendingKey = false; }
     st.stations = data.stations || [];
     st.updated  = new Date();
-    lsJsonSet(LS.cache, { stations: st.stations, ts: st.updated.toISOString() });
+    lsJsonSet(LS.cache, { area,stations: st.stations, ts: st.updated.toISOString() });
+    recordHistory();
   } catch(e) { if(version!==loadVersion)return; st.error = e.message; }
   st.loading = false;
   render();
@@ -238,39 +263,7 @@ const tau=Math.PI*2;
 function randomSource(seed){
  return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 }
-let audio=null,sound=false,engine=null;
-function note(freq,dur,volume,type='sine'){
- if(!sound)return;
- const t=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();
- osc.type=type;osc.frequency.value=freq;
- gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(volume,t+.005);
- gain.gain.exponentialRampToValueAtTime(.0001,t+dur);
- osc.connect(gain).connect(audio.destination);osc.start();osc.stop(t+dur)
-}
-function rev(){
- if(!sound||reduce.matches)return;
- if(engine)engine.stop();
- const t=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain(),filter=audio.createBiquadFilter();
- engine=osc;osc.type='sawtooth';filter.frequency.value=440;
- for(const [offset,hz] of [[0,44],[.48,129],[.58,85],[1.04,166],[1.19,110],[1.45,138],[2,39]])osc.frequency.linearRampToValueAtTime(hz,t+offset);
- gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.085,t+.15);gain.gain.linearRampToValueAtTime(.06,t+1.4);gain.gain.linearRampToValueAtTime(0,t+2.06);
- osc.connect(filter).connect(gain).connect(audio.destination);osc.start();osc.stop(t+2.1);
- osc.onended=()=>{if(engine===osc)engine=null}
-}
-function mute(){
- sound=false;audio?.suspend();$('sound').setAttribute('aria-pressed','false')
-}
-$('sound').onclick=()=>{
- if(sound)return mute();
- audio??=new AudioContext();audio.resume();sound=true;
- $('sound').setAttribute('aria-pressed','true');note(660,.14,.045)
-};
-document.addEventListener('visibilitychange',()=>{
- if(!sound)return;
- if(document.hidden){engine?.stop();audio.suspend()}else audio.resume();
-});
 
-let parked=null;
 const world=$('world'),rain=$('rain'),ctx=rain.getContext('2d');
 const random=randomSource(562);
 let last=0;
@@ -312,27 +305,27 @@ async function weatherFor(pos,place){
  if(key===locationKey&&(request||Date.now()-weatherAt<weatherInterval))return;
  request?.abort();
  if(key!==locationKey){
-   conditions=null;weatherAt=0;world.dataset.sky='';world.style.removeProperty('--cloud');
+   conditions=null;forecast=null;weatherAt=0;world.dataset.sky='';world.style.removeProperty('--cloud');
    ctx.clearRect(0,0,rain.width,rain.height);
    $('weather').textContent='Wetter …';$('weather').title=place
  }
  locationKey=key;
  const token=request=new AbortController(),timeout=setTimeout(()=>token.abort(),10000);
  const [latitude,longitude]=key.split(',');
- const params=new URLSearchParams({latitude,longitude,current:'temperature_2m,weather_code,is_day,wind_speed_10m,cloud_cover,precipitation'});
+ const params=new URLSearchParams({latitude,longitude,timeformat:'unixtime',forecast_hours:14,hourly:'temperature_2m,weather_code,precipitation_probability',current:'temperature_2m,weather_code,is_day,wind_speed_10m,cloud_cover,precipitation'});
  try{
    const res=await fetch('https://api.open-meteo.com/v1/forecast?'+params,{signal:token.signal,cache:'no-store'});
    if(!res.ok)throw Error('Weather HTTP '+res.status);
-   const {current}=await res.json();
+   const {current,hourly}=await res.json();
    if(request!==token)return;
    if(!Number.isFinite(current?.weather_code)||!Number.isFinite(current.temperature_2m)||![0,1].includes(current.is_day))throw Error('Weather data');
-   weatherAt=Date.now();paintWeather(current)
+   weatherAt=Date.now();forecast=hourly;paintWeather(current);if($('weatherDialog').open)openWeather()
  }catch{
    if(request!==token)return;
    if(conditions&&Date.now()-weatherAt<3600000){
      $('weather').textContent=$('weather').textContent.split(' · alt')[0]+' · alt';
    }else{
-     conditions=null;world.dataset.sky='';world.style.removeProperty('--cloud');
+     conditions=null;forecast=null;world.dataset.sky='';world.style.removeProperty('--cloud');
      ctx.clearRect(0,0,rain.width,rain.height);
      $('weather').textContent='Wetter offline';$('weather').title=place
    }
@@ -350,7 +343,7 @@ document.addEventListener('visibilitychange',refreshWeather);
 new ResizeObserver(()=>{
  rain.width=rain.clientWidth*1.5;rain.height=rain.clientHeight*1.5;
 }).observe(rain);
-reduce.addEventListener('change',()=>{ctx.clearRect(0,0,rain.width,rain.height);if(reduce.matches)engine?.stop()});
+reduce.addEventListener('change',()=>{ctx.clearRect(0,0,rain.width,rain.height);});
 function shower(dt){
  const w=rain.width,h=rain.height;
  ctx.clearRect(0,0,w,h);
@@ -378,6 +371,7 @@ function gauge(litres){
  $('km').textContent=Math.round(litres/CAR.consumption*100)+' km';
  $('liters').textContent=de(litres,1)+'\u00a0L E10 · '+de(CAR.consumption,1)+'\u00a0L/100\u00a0km\nVolltank '+de(CAR.tank*list[current].e10,2)+' €';
  $('level').textContent=Math.round(pct)+'%';
+ $('needle').style.transform='rotate('+pct*1.8+'deg)';
  $('arc').setAttribute('stroke-dasharray',pct+' 100');
  $('calc').style.setProperty('--fill',Math.min(100,Math.max(0,pct)).toFixed(1)+'%');
 
@@ -401,7 +395,7 @@ function watchFrame(film){
  }
  film.requestVideoFrameCallback(()=>watchFrame(film));
 }
-const wantsVideo=()=>!document.hidden&&(!reduce.matches||motionOptIn);
+const wantsVideo=()=>inView&&!document.hidden&&(!reduce.matches||motionOptIn);
 function playback(){
  const film=activeFilm();
  const moving=wantsVideo();
@@ -445,7 +439,7 @@ window.addEventListener('focus',()=>{if(wantsVideo()&&activeFilm().paused)playba
 new IntersectionObserver(([entry])=>{
  const returned=!inView&&entry.isIntersecting;
  inView=entry.isIntersecting;
- if(returned&&wantsVideo())playback();
+ if(!inView||returned)playback();
 }).observe(document.querySelector('.scene'));
 // Retry inside a real user gesture, including taps after a standalone app resumes.
 document.addEventListener('click',e=>{
@@ -472,8 +466,7 @@ setInterval(()=>{
 playback();
 function drive(){
  const next=list[current];
- if(next&&parked&&parked.id!==next.id&&!reduce.matches)rev();
- parked=next;$('stage').textContent=next?pad(current+1)+' / '+pad(list.length):'—'
+ $('stage').textContent=next?pad(current+1)+' / '+pad(list.length):'—'
 }
 function animate(t){
  requestAnimationFrame(animate);
@@ -528,6 +521,7 @@ function renderSpread(list) {
   </div>`;
 }
 function focusRow(i) {
+  if(favOnly){favOnly=false;applyFavorites()}
   const el = document.getElementById('row-' + i);
   if (!el) return;
   el.scrollIntoView({ behavior: reduce.matches?'instant':'smooth', block: 'center' });
@@ -543,8 +537,9 @@ function stationRow(s,i){
  const address=[s.street,s.houseNumber,s.place].filter(Boolean).join(' ');
  const route=Number.isFinite(s.lat)&&Number.isFinite(s.lng);
  return `<div class="station-line${valid?'':' closed'}" id="row-${i}">
+ <button class="star" aria-label="Favorit: ${escapeHtml(s.brand||s.name)}" onclick="toggleFavorite(${i})"></button>
  <button class="row" ${valid?`onclick="selectStation(${i},true)"`:'disabled'}>
- <span class="distance">${de(s.dist,1)}<small>km</small></span><strong>${escapeHtml(s.name||s.brand||'Tankstelle')}<small>${escapeHtml(address)}</small></strong>
+ ${brandMark(s)}<strong>${escapeHtml(s.brand||s.name||'Tankstelle')}<small>${de(s.dist,1)} km · ${escapeHtml(address)}</small></strong>
  <b>${num(s.e10)?de(s.e10,3):'–'}<small class="${delta>0?'up':valid&&(delta<0||!diff)?'down':''}">${label}</small></b>
  <span class="costbar" style="--percent:${fraction};--color:${priceColor(Math.min(1,fraction))}"></span></button>
  ${route?`<a class="map" href="${mapsUrl(s)}" target="_blank" rel="noopener" aria-label="Route zu ${escapeHtml(s.name||s.brand)}"><svg viewBox="0 0 24 24"><path d="M3 11 21 3l-8 18-2-8Z"/></svg></a>`:''}</div>`
@@ -607,7 +602,7 @@ function sizePicker(){
 window.visualViewport?.addEventListener('resize',sizePicker);
 window.visualViewport?.addEventListener('scroll',sizePicker);
 function render(){
- $('nav').innerHTML=(st.key?'<button class="reload" onclick="load()" aria-label="Aktualisieren"><i></i><span>Aktualisieren</span></button>':'');
+ $('nav').innerHTML=(st.key?'<button class="reload" onclick="load()" aria-label="Aktualisieren"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.05-4.95M19 4v4h-4"/></svg></i><span>Aktualisieren</span></button>':'');
  updateRing();
  const host=st.key?$('location'):$('onboard');
  if($('setup').parentNode!==host)host.append($('setup'));
@@ -627,13 +622,14 @@ function render(){
    picker.ontoggle=()=>{if(picker.open)sizePicker()};
    $('loc-inp').oninput=e=>{const q=e.target.value.trim();clearTimeout(st.locSearch.timer);st.locSearch.timer=setTimeout(()=>searchCities(q),300)};
  }
- $('status').innerHTML=st.error?''+escapeHtml(st.error):st.loading?'Preise werden geladen …':'<span id="upd-t">'+ago(st.updated)+'</span>';
+ $('status').innerHTML=st.error?(st.updated?'Letzter Stand '+stamp(st.updated)+' · '+(navigator.onLine?'Aktualisierung fehlgeschlagen':'Offline'):escapeHtml(st.error)):st.loading?'Preise werden geladen …':'<span id="upd-t">'+ago(st.updated)+'</span>';
  const old=current>0?list[current]?.id:null;
  list=st.key?sortedStations().filter(s=>s.isOpen&&num(s.e10)):[];
  $('tabs').innerHTML=RADII.map(r=>`<button onclick="radius(${r})" aria-pressed="${r===st.radius}" class="${r===st.radius?'on':''}">${r} km</button>`).join('');
  $('rows').innerHTML=st.key?sortedStations().map(stationRow).join(''):'';
+ applyFavorites();
  $('spread').innerHTML=renderSpread(list);
- $('calc').hidden=!list.length;
+ $('calc').hidden=$('extra').hidden=$('history').hidden=!list.length;
  selectStation(Math.max(0,list.findIndex(s=>s.id===old)));
 }
 function radius(r){st.radius=r;lsSet(LS.radius,r);list=[];current=0;load()}
@@ -646,6 +642,7 @@ function selectStation(i,scroll=false){
    return
  }
  current=(i+list.length)%list.length;
+ const prior=$('info').dataset.price;
  const s=list[current],p=de(s.e10,3),delta=(s.e10-list[0].e10)*100;
  drive();
  const saving=(list.reduce((sum,x)=>sum+x.e10,0)/list.length-s.e10)*CAR.tank;
@@ -654,6 +651,9 @@ function selectStation(i,scroll=false){
  <div class="price">${p.slice(0,-1)}<sup>${p.slice(-1)}</sup><small>€/L</small></div>
  <h1>${escapeHtml(s.brand||s.name)}</h1><p class="sub">${escapeHtml([s.street,s.houseNumber,s.place].filter(Boolean).join(' '))} <span>· ${de(s.dist,1)} km</span></p>
  <a class="route" href="${mapsUrl(s)}" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21.8 2.2 14 22l-3.1-8.9L2 10Z"/></svg>Route starten</a></div>`;
+ $('info').dataset.price=p;
+ if(prior&&prior!==p&&!reduce.matches)rollPrice(prior,p);
+ showHistory();
  document.querySelectorAll('.row').forEach((el,j)=>el.setAttribute('aria-pressed',j===current));
  if(scroll)world.scrollIntoView({block:'nearest',behavior:reduce.matches?'instant':'smooth'});
  budget(st.euros,false)
@@ -665,11 +665,15 @@ function budget(n,save=true){
  const p=list[current].e10,limit=CAR.tank*p,cost=full?limit:Math.min(limit,st.euros);
  $('cash').textContent=de(cost,Number.isInteger(cost)?0:2)+' €';
  gauge(cost/p);
+ updateTrip(cost/p);
  $('amount').max=Math.ceil(limit);$('amount').value=Math.round(cost);
  $('amount').style.setProperty('--progress',100*($('amount').value-5)/($('amount').max-5)+'%');
 
  document.querySelectorAll('[data-val]').forEach(b=>b.classList.toggle('on',+b.dataset.val===(cost===limit?0:cost)));
 }
+</script>
+<script src="companion.js"></script>
+<script>
 /* ── Live clock, auto-refresh & boot ─────────────── */
 setInterval(() => {
   const t = document.getElementById('upd-t');
