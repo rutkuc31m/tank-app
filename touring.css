@@ -261,8 +261,12 @@ footer a:hover,.register:hover{text-decoration:underline}
 }
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{animation:none!important;transition:none!important}
- .scene video{visibility:hidden}
+ #world:not(.motion-opt-in) .scene video{visibility:hidden}
  .scene{background:center 52% / cover url(mokka-2025/mokka-drive-night-poster.webp)}
  .day .scene{background-image:url(mokka-2025/mokka-drive-day-poster.webp)}
  .flash{outline:2px solid #efb574}
 }
+
+#resume-film{position:absolute;top:24px;right:var(--gutter);margin-top:50px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid #ffffff50;background:#10171bd9;color:white}
+#resume-film svg{width:22px;fill:currentColor}
+@media(max-width:760px){#resume-film{top:10px;left:var(--gutter);right:auto;margin:0}}

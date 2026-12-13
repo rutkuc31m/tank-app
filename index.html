@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Tank">
   <link rel="preload" href="typefaces/barlow-semi-condensed.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="touring.css?v=titanium">
+  <link rel="stylesheet" href="touring.css?v=titanium2">
 </head>
 <body>
 <div id="ptr"><span id="ptr-text">Ziehen</span></div>
@@ -23,15 +23,18 @@
 <section id="world">
  <div class="scene" role="img" aria-label="Schwarzer Opel Mokka, H ML 431, auf der Autobahn">
   <video class="night-film" autoplay loop muted playsinline preload="auto" poster="mokka-2025/mokka-drive-night-poster.webp">
+    <source media="(pointer: coarse)" src="mokka-2025/mokka-drive-night.mp4" type="video/mp4">
     <source src="mokka-2025/mokka-drive-night.webm" type="video/webm">
     <source src="mokka-2025/mokka-drive-night.mp4" type="video/mp4">
   </video>
-  <video class="day-film" autoplay loop muted playsinline preload="auto" poster="mokka-2025/mokka-drive-day-poster.webp">
+  <video class="day-film" loop muted playsinline preload="none" poster="mokka-2025/mokka-drive-day-poster.webp">
+    <source media="(pointer: coarse)" src="mokka-2025/mokka-drive-day.mp4" type="video/mp4">
     <source src="mokka-2025/mokka-drive-day.webm" type="video/webm">
     <source src="mokka-2025/mokka-drive-day.mp4" type="video/mp4">
   </video>
   <canvas id="rain" aria-hidden="true"></canvas>
  </div>
+ <button id="resume-film" hidden aria-label="Video starten" title="Video starten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button>
  <a id="weather" href="https://open-meteo.com/" target="_blank" rel="noopener" aria-live="polite">Wetter …</a>
  <div class="hud">
   <div id="info" aria-live="polite"></div>
@@ -291,7 +294,10 @@ function paintWeather(data){
  conditions={type,wind:Math.min(1,(data.wind_speed_10m||0)/55),
    density:Math.min(1,.17+(data.precipitation||0)*.35+(type==='storm'?.5:0))};
  const day=!!data.is_day;
- world.classList.toggle('day',day);
+ if(world.classList.contains('day')!==day){
+   world.classList.toggle('day',day);
+   playback();
+ }
  world.dataset.sky=type;
  world.style.setProperty('--cloud',Math.max(0,Math.min(1,(data.cloud_cover||0)/100)));
  const temp=Math.round(data.temperature_2m)+' °C';
@@ -383,24 +389,86 @@ function gauge(litres){
  $('difference').textContent=best?'✓ Bestpreis':extra?de(extra/100,2)+' € sparen':'< 0,01 € sparen';
  $('basis').textContent=best?'Günstigster Preis im Umkreis':'Bei '+(cheapest.brand||cheapest.name||'Station 1')+' für '+de(litres,1)+' L';
 }
-// Source elements stay mounted for the entire session, independent of station updates.
+// Keep both layers mounted for the crossfade, but only decode the visible one.
 const films=Array.from(world.querySelectorAll('video'));
-function playback(){
- const moving=!reduce.matches&&!document.hidden;
- world.classList.toggle('driving',moving);
- for(const film of films){
-   film.muted=true;
-   film.autoplay=moving;
-   if(moving)film.play().catch(()=>{}); // The poster remains available when autoplay is blocked.
-   else film.pause();
+const resumeFilm=$('resume-film');
+const activeFilm=()=>films[world.classList.contains('day')?1:0];
+let motionOptIn=false, inView=true, lastTime=0, lastProgress=0, lastRecovery=-Infinity;
+function watchFrame(film){
+ if(film===activeFilm()&&inView&&!film.paused){
+   lastProgress=performance.now();
+   resumeFilm.hidden=true;
  }
+ film.requestVideoFrameCallback(()=>watchFrame(film));
 }
-reduce.addEventListener('change',playback);
+const wantsVideo=()=>!document.hidden&&(!reduce.matches||motionOptIn);
+function playback(){
+ const film=activeFilm();
+ const moving=wantsVideo();
+ world.classList.toggle('motion-opt-in',motionOptIn);
+ for(const layer of films){
+   layer.autoplay=false;
+   if(layer!==film||!moving)layer.pause();
+ }
+ resumeFilm.hidden=document.hidden||moving;
+ if(!moving)return;
+
+ lastTime=film.currentTime;
+ lastProgress=performance.now();
+ film.muted=true;
+ film.defaultMuted=true;
+ film.playsInline=true;
+ film.play().catch(()=>{
+   if(activeFilm()===film&&!document.hidden&&film.paused)resumeFilm.hidden=false;
+ });
+}
+for(const film of films){
+ film.requestVideoFrameCallback?.(()=>watchFrame(film));
+ film.addEventListener('playing',()=>{
+   if(film!==activeFilm()||!wantsVideo()){film.pause();return}
+   resumeFilm.hidden=true;
+ });
+ film.addEventListener('pause',()=>{
+   if(film===activeFilm()&&film.paused&&!document.hidden)resumeFilm.hidden=false;
+ });
+}
+resumeFilm.onclick=()=>{
+ motionOptIn=reduce.matches;
+ const film=activeFilm();
+ if(film.error||!film.paused||performance.now()-lastProgress>4000)film.load();
+ playback();
+};
+reduce.addEventListener('change',()=>{motionOptIn=false;playback()});
 document.addEventListener('visibilitychange',playback);
 window.addEventListener('pageshow',playback);
-document.addEventListener('pointerdown',()=>{
- if(!reduce.matches && films.some(film=>film.paused))playback();
-},{once:true});
+window.addEventListener('focus',()=>{if(wantsVideo()&&activeFilm().paused)playback()});
+new IntersectionObserver(([entry])=>{
+ const returned=!inView&&entry.isIntersecting;
+ inView=entry.isIntersecting;
+ if(returned&&wantsVideo())playback();
+}).observe(document.querySelector('.scene'));
+// Retry inside a real user gesture, including taps after a standalone app resumes.
+document.addEventListener('click',e=>{
+ if(!resumeFilm.contains(e.target)&&inView&&wantsVideo()&&activeFilm().paused)playback();
+},true);
+// A decoder can stop presenting frames even as the media clock advances.
+// Limit automatic retries so a blocked player cannot repeatedly reload.
+setInterval(()=>{
+ if(!inView||!wantsVideo())return;
+ const film=activeFilm(),now=performance.now();
+ if(!film.requestVideoFrameCallback&&film.currentTime!==lastTime){
+   lastTime=film.currentTime;lastProgress=now;
+   if(!film.paused)resumeFilm.hidden=true;
+ }
+ if(now-lastProgress<4000)return;
+ if(now-lastRecovery<30000||film.readyState===0&&!film.error){
+   resumeFilm.hidden=false;
+   return;
+ }
+ lastRecovery=now;
+ if(!film.paused||film.error)film.load();
+ playback();
+},1000);
 playback();
 function drive(){
  const next=list[current];
