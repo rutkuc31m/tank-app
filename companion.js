@@ -1,5 +1,5 @@
 // Local preferences and observations. No keys or coordinates are sent to map providers until a route is opened.
-let area='',forecast=null,favOnly=false,periodHours=24,archive=[],tripKey='',volume=0;
+let area='',forecast=null,favOnly=false,archive=[],tripKey='',volume=0;
 function rollPrice(previous,price){
  const node=document.querySelector('.price');
  const start=performance.now(),from=Number(previous.replace(',','.')),to=Number(price.replace(',','.'));
@@ -104,36 +104,53 @@ function recordHistory(){
  if(last&&Math.floor(last[0]/900000)===Math.floor(now/900000)&&last[2]===area)samples.pop();
  samples.push([now,prices,area]);lsJsonSet('t_history',samples);
 }
+// Price history as plain-language cards: traffic light, summary, times of day, week.
+const BLOCKS=[['Morgens','6–10 Uhr',6,10],['Mittags','10–14 Uhr',10,14],['Nachmittags','14–18 Uhr',14,18],['Abends','18–22 Uhr',18,22],['Nachts','22–6 Uhr',22,30]];
+const clock=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+function blockOf(t){const h=new Date(t).getHours();return BLOCKS.findIndex(([,, a,b])=>{const x=h<6?h+24:h;return x>=a&&x<b})}
 function showHistory(){
  const s=list[current];if(!s)return;
- const now=Date.now(),start=now-periodHours*3600000;
- const points=[...archive,...lsJson('t_history',[])].filter(([t,p])=>t>=start&&t<=now&&p[s.id]>0)
+ const now=Date.now(),cur=num(s.e10);
+ const points=[...archive,...lsJson('t_history',[])].filter(([t,p])=>t>=now-week&&t<=now&&p[s.id]>0)
   .sort((a,b)=>a[0]-b[0]).map(([t,p])=>[t,p[s.id]/1000]);
- document.querySelectorAll('[data-hours]').forEach(b=>b.classList.toggle('on',+b.dataset.hours===periodHours));
- const title='<p>'+escapeHtml(s.brand||s.name)+' · '+escapeHtml(s.street||'')+'</p>';
- if(points.length<2){$('trend').innerHTML=title+'<p>Ab zwei Messungen siehst du hier den Verlauf.</p>';return}
- const prices=points.map(p=>p[1]),min=Math.min(...prices),max=Math.max(...prices);
- const width=Math.max(280,$('history').clientWidth),x=t=>8+(t-start)/(now-start)*(width-16),y=p=>max===min?70:126-(p-min)/(max-min)*112;
- const path=points.map(([t,p],i)=>(i&&t-points[i-1][0]<3*3600000?'L':'M')+x(t)+' '+y(p)).join(' ');
- $('trend').innerHTML=title+`<div class="metrics"><b>Min. ${de(min,3)} €</b><span>Max. ${de(max,3)} €</span></div>
- <svg class="curve" role="img" aria-label="E10-Preis in Euro pro Liter" viewBox="0 0 ${width} 140" preserveAspectRatio="none">
- <path d="M8 14H${width-8}M8 70H${width-8}M8 126H${width-8}" stroke="#ffffff30" stroke-dasharray="4 5"/>
- <path d="${path}" fill="none" stroke="#efb574" stroke-width="3"/>${points.map(([t,p])=>'<circle cx="'+x(t)+'" cy="'+y(p)+'" r="3" fill="#fed19a"/>').join('')}
- <circle id="marker" r="7" stroke="#fff" fill="#956335"/></svg>
- <div class="metrics"><small>−${periodHours===24?'24 h':'7 Tage'}</small><output id="reading"></output><small>Jetzt</small></div>
- <input id="scrub" aria-label="Messung" type="range" min="0" max="${points.length-1}" value="${points.length-1}">`;
- function show(i){
-  const [t,p]=points[i];$('marker').setAttribute('cx',x(t));$('marker').setAttribute('cy',y(p));
-  $('reading').textContent=stamp(t)+' · '+de(p,3)+' €/L';
+ if(cur)points.push([now,cur]);
+ const title='<p class="hist-where">'+escapeHtml(s.brand||s.name)+' · '+escapeHtml(s.street||'')+'</p>';
+ const day=points.filter(([t])=>t>=now-86400000);
+ if(day.length<3){$('trend').innerHTML=title+'<p>Es werden noch Preise gesammelt. Nach ein paar Stunden siehst du hier, wann Tanken günstig ist.</p>';return}
+ const lo=day.reduce((a,b)=>b[1]<a[1]?b:a),hi=day.reduce((a,b)=>b[1]>a[1]?b:a);
+ const avg=day.reduce((sum,p)=>sum+p[1],0)/day.length,price=cur||day.at(-1)[1];
+ const pos=hi[1]>lo[1]?(price-lo[1])/(hi[1]-lo[1]):0;
+ // Times of day from up to 7 days; a block needs at least two readings.
+ const sums=BLOCKS.map(()=>[0,0]);
+ points.forEach(([t,p])=>{const i=blockOf(t);if(i>=0){sums[i][0]+=p;sums[i][1]++}});
+ const blocks=BLOCKS.map((b,i)=>sums[i][1]>1?[...b,sums[i][0]/sums[i][1]]:null).filter(Boolean);
+ const best=blocks.length>2?blocks.reduce((a,b)=>b[4]<a[4]?b:a):null;
+ const [color,icon,head,sub]=pos<.34?['good','✓','Guter Moment zum Tanken','Der Preis liegt im unteren Bereich der letzten 24 Stunden.']
+  :pos<.67?['mid','~','Geht so','Mittleres Niveau der letzten 24 Stunden.']:['bad','!','Lieber warten','Gerade eher teuer im Vergleich zu den letzten 24 Stunden.'];
+ const diff=price-avg,ct=n=>de(Math.abs(n)*100,1)+' ct';
+ const yesterday=new Date(lo[0]).toDateString()!==new Date().toDateString();
+ let html=title+`<div class="hist-card"><div class="light"><i class="${color}">${icon}</i><div><b>${head}</b><small>${sub}</small></div></div>
+ <ul class="facts"><li>Jetzt<b>${de(price,3)} €</b></li><li>Günstigster (24 h)<b>${de(lo[1],3)} € · ${clock(lo[0])}</b></li><li>Teuerster (24 h)<b>${de(hi[1],3)} € · ${clock(hi[0])}</b></li></ul></div>`;
+ html+=`<div class="hist-card"><p class="say">Gerade kostet E10 <strong>${de(price,3)} €</strong>. ${Math.abs(diff)<.0005?'Das ist <em>genau der Schnitt</em> der letzten 24 Stunden.':'Das ist <em class="'+(diff<0?'good':'bad')+'">'+ct(diff)+' '+(diff<0?'günstiger':'teurer')+'</em> als der Schnitt der letzten 24 Stunden.'} Am günstigsten war es ${yesterday?'gestern':'heute'} um <strong>${clock(lo[0])} Uhr</strong>.</p>
+ ${best?`<div class="tip">💡 Tipp: Meist am günstigsten <b>${best[0].toLowerCase()} (${best[1]})</b>.</div>`:''}</div>`;
+ if(blocks.length>2){
+  const bmin=Math.min(...blocks.map(b=>b[4])),bmax=Math.max(...blocks.map(b=>b[4]));
+  html+='<h3>Wann tanken?</h3><div class="hist-card">'+blocks.map(([n,r,,,p])=>{
+   const f=bmax>bmin?(p-bmin)/(bmax-bmin):0,[c,l]=f<.25?['good','günstig']:f<.7?['mid','mittel']:['bad','teuer'];
+   return `<div class="slot${p===bmin?' best':''}"><span>${n}<small>${r}</small></span><span class="pill ${c}">${l}</span><b>${de(p,3)}</b></div>`}).join('')+'</div>';
  }
- $('scrub').oninput=e=>show(+e.target.value);show(points.length-1);
- document.querySelector('.curve').onclick=e=>{
-  const box=e.currentTarget.getBoundingClientRect(),at=(e.clientX-box.left)*width/box.width;
-  const i=points.reduce((best,[t],j)=>Math.abs(x(t)-at)<Math.abs(x(points[best][0])-at)?j:best,0);
-  $('scrub').value=i;show(i);
- };
+ const days=[];
+ for(let i=0;i<7;i++){
+  const d=new Date();d.setDate(d.getDate()-i);
+  const ps=points.filter(([t])=>new Date(t).toDateString()===d.toDateString());
+  if(ps.length)days.push([d,ps.reduce((a,b)=>b[1]<a[1]?b:a),i]);
+ }
+ if(days.length>1){
+  const dmin=Math.min(...days.map(d=>d[1][1]));
+  html+='<h3>Tiefstpreis pro Tag</h3><div class="hist-card">'+days.map(([d,[t,p],i])=>`<div class="day${p===dmin?' top':''}"><span class="${i?'':'today'}">${i?d.toLocaleDateString('de-DE',{weekday:'short'}):'Heute'}</span><small>${d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})} · um ${clock(t)}</small><b>${de(p,3)}</b></div>`).join('')+'</div>';
+ }
+ $('trend').innerHTML=html;
 }
-document.querySelectorAll('[data-hours]').forEach(b=>b.onclick=()=>{periodHours=+b.dataset.hours;showHistory()});
 fetch('./prices.json').then(r=>r.json()).then(data=>{if(Array.isArray(data.samples)){archive=data.samples;showHistory()}}).catch(()=>{});
 
 if('serviceWorker' in navigator&&window.isSecureContext&&!window.localPreview){
