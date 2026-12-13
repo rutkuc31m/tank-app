@@ -132,6 +132,7 @@ let st = {
   prevPrices: {},
   euros:      parseInt(lsGet('t_euros', '20')) || 20,
   loading:    false,
+  waitingForFuel: false,
   error:      null,
   shownLed:   null,
 };
@@ -174,6 +175,29 @@ function toggleGps() { st.useGps = !st.useGps; st.gpsPos = null; lsSet(LS.gps, s
 
 /* ── Load ────────────────────────────────────────── */
 let loadVersion=0;
+const FUEL_REQUEST_INTERVAL_MS = 60_000;
+let nextFuelRequestAt = 0;
+let fuelRequestWait = null;
+
+async function waitForFuelRequestSlot(version) {
+  while (version === loadVersion) {
+    const delay = Math.ceil(nextFuelRequestAt - performance.now());
+    if (delay <= 0) return true;
+    if (!fuelRequestWait) {
+      fuelRequestWait = new Promise(resolve => setTimeout(() => {
+        fuelRequestWait = null;
+        resolve();
+      }, delay));
+    }
+    await fuelRequestWait;
+  }
+  return false;
+}
+
+function fuelLoadingText() {
+  return st.waitingForFuel ? 'API-Limit · Die Suche startet automatisch …' : 'Preise werden geladen …';
+}
+
 async function load() {
   if (!st.key) return;
   const version=++loadVersion;
@@ -182,7 +206,7 @@ async function load() {
   const known=st.useGps?st.gpsPos:st.ipLoc;
   if(known&&(!st.useGps||Date.now()-st.gpsAt<240000))bindArea(known,saved);
   else clearArea();
-  st.loading = true; st.error = null;
+  st.loading = true; st.error = null; st.waitingForFuel = false;
   render();
   if(!navigator.onLine&&st.updated){
     st.error='Offline';st.loading=false;render();return;
@@ -193,7 +217,15 @@ async function load() {
     bindArea(pos,saved);
     render();
     weatherFor(pos,pos===st.gpsPos?'GPS':st.ipLoc?.city||FALLBACK.city);
+    if (performance.now() < nextFuelRequestAt) {
+      st.waitingForFuel = true;
+      render();
+      if (!(await waitForFuelRequestSlot(version)) || version !== loadVersion) return;
+    }
+    st.waitingForFuel = false;
     const url  = `https://creativecommons.tankerkoenig.de/json/list.php?lat=${pos.lat}&lng=${pos.lng}&rad=${st.radius}&sort=dist&type=all&apikey=${encodeURIComponent(st.key)}`;
+    nextFuelRequestAt = performance.now() + FUEL_REQUEST_INTERVAL_MS;
+    st.lastRequest = Date.now();
     const data = await fetch(url,{signal:AbortSignal.timeout(15000)}).then(r => r.json());
     if(version!==loadVersion)return;
     if (!data.ok) {
@@ -623,7 +655,7 @@ function render(){
    picker.ontoggle=()=>{if(picker.open)sizePicker()};
    $('loc-inp').oninput=e=>{const q=e.target.value.trim();clearTimeout(st.locSearch.timer);st.locSearch.timer=setTimeout(()=>searchCities(q),300)};
  }
- $('status').innerHTML=st.error?(st.updated?'Letzter Stand '+stamp(st.updated)+' · '+(navigator.onLine?'Aktualisierung fehlgeschlagen':'Offline'):escapeHtml(st.error)):st.loading?'Preise werden geladen …':'<span id="upd-t">'+ago(st.updated)+'</span>';
+ $('status').innerHTML=st.error?(st.updated?'Letzter Stand '+stamp(st.updated)+' · '+(navigator.onLine?'Aktualisierung fehlgeschlagen':'Offline'):escapeHtml(st.error)):st.loading?fuelLoadingText():'<span id="upd-t">'+ago(st.updated)+'</span>';
  const old=current>0?list[current]?.id:null;
  list=st.key?sortedStations().filter(s=>s.isOpen&&num(s.e10)):[];
  $('tabs').innerHTML=RADII.map(r=>`<button onclick="radius(${r})" aria-pressed="${r===st.radius}" class="${r===st.radius?'on':''}">${r} km</button>`).join('');
@@ -639,7 +671,7 @@ function selectStation(i,scroll=false){
  document.querySelector('.switch').hidden=list.length<2;
  if(!list.length){
    drive();
-   $('info').innerHTML=!st.key?'<h1>Super E10 in deiner Nähe</h1><p>Mit deinem Tankerkönig-Schlüssel startest du den Preisvergleich.</p>':st.loading?'Preise werden geladen …':st.error?'Preise nicht verfügbar.':'Keine offene Station mit E10-Preis.';
+   $('info').innerHTML=!st.key?'<h1>Super E10 in deiner Nähe</h1><p>Mit deinem Tankerkönig-Schlüssel startest du den Preisvergleich.</p>':st.loading?fuelLoadingText():st.error?'Preise nicht verfügbar.':'Keine offene Station mit E10-Preis.';
    return
  }
  current=(i+list.length)%list.length;
