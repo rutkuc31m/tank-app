@@ -36,7 +36,11 @@ input:not([type=range]){min-width:0;flex:1;background:#f3f4f3;color:#12181b;bord
 .loc-result:hover{background:#f4f5f5}
 .loc-result-sub{font-size:13px;color:var(--steel);font-weight:400}
 .reload{color:#c6cfd1;gap:8px;min-height:44px;font-size:14px}
-.reload:hover{color:var(--hot)}
+.reload small{font:600 14px var(--display);font-variant-numeric:tabular-nums;color:var(--hot)}
+.reload small:empty{display:none}
+.reload i:has(small:not(:empty)) svg{display:none}
+.reload i:has(small:not(:empty)){width:34px;height:34px}
+.reload:enabled:hover{color:var(--hot)}
 .reload i{position:relative;width:24px;height:24px;display:grid;place-items:center}
 .reload i:before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--hot) var(--left),#ffffff36 0);mask:radial-gradient(transparent 57%,black 60%)}
 .reload i svg{position:relative;width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
