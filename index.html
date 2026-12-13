@@ -577,7 +577,7 @@ function stationRow(s,i){
  return `<div class="station-line${valid?'':' closed'}" id="row-${i}">
  <button class="star" aria-label="Favorit: ${escapeHtml(s.brand||s.name)}" onclick="toggleFavorite(${i})"></button>
  <button class="row" ${valid?`onclick="selectStation(${i},true)"`:'disabled'}>
- ${brandMark(s)}<strong>${escapeHtml(s.brand||s.name||'Tankstelle')}<small>${de(s.dist,1)} km · ${escapeHtml(address)}</small></strong>
+ ${brandMark(s)}<strong>${escapeHtml(s.brand||s.name||'Tankstelle')}<small><span class="station-km">${de(s.dist,1)} km</span> · ${escapeHtml(address)}</small></strong>
  <b>${num(s.e10)?de(s.e10,3):'–'}<small class="${delta>0?'up':valid&&(delta<0||!diff)?'down':''}">${label}</small></b>
  <span class="costbar" style="--percent:${fraction};--color:${priceColor(Math.min(1,fraction))}"></span></button>
  ${route?`<a class="map" href="${mapsUrl(s)}" target="_blank" rel="noopener" aria-label="Route zu ${escapeHtml(s.name||s.brand)}"><svg viewBox="0 0 24 24"><path d="M3 11 21 3l-8 18-2-8Z"/></svg></a>`:''}</div>`
@@ -712,7 +712,7 @@ function selectStation(i,scroll=false){
  if(saving>=.5)$('saving').textContent='Bei 44 L sparst du '+de(saving,2)+' € gegenüber dem Schnitt.';
  $('info').innerHTML=`<div class="pick"><div class="rank${delta?'':' is-best'}">Super E10 <span>${delta?'+'+de(delta,1)+' ct/L':'Bestpreis'}</span></div>
  <div class="price">${p.slice(0,-1)}<sup>${p.slice(-1)}</sup><small>€/L</small></div>
- <h1>${escapeHtml(s.brand||s.name)}</h1><p class="sub">${escapeHtml([s.street,s.houseNumber,s.place].filter(Boolean).join(' '))} <span>· ${de(s.dist,1)} km</span></p>
+ <h1>${escapeHtml(s.brand||s.name)}</h1><p class="sub">${escapeHtml([s.street,s.houseNumber,s.place].filter(Boolean).join(' '))} <span>· <span class="station-km">${de(s.dist,1)} km</span></span></p>
  <a class="route" href="${mapsUrl(s)}" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21.8 2.2 14 22l-3.1-8.9L2 10Z"/></svg>Route starten</a></div>`;
  $('info').dataset.price=p;
  if(prior&&prior!==p&&!reduce.matches)rollPrice(prior,p);
