@@ -1,5 +1,5 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Tank · Mokka 2025</title>
-<meta name="theme-color" content="#0d1620">
+<meta name="theme-color" content="#07090c">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="icon" href="./icon-192.png" type="image/png">
   <link rel="manifest" href="./manifest.json">
@@ -7,314 +7,56 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Tank">
-
-<style>
-*{box-sizing:border-box}
-:root{color-scheme:dark;--hot:#ff613b;--muted:#a5afb8;--edge:#30363d;--mono:'Consolas','Courier New',monospace}
-body{margin:0;background:#0b0e11;color:#fafaf9;font:500 16px 'Segoe UI',Arial,sans-serif}
-main{width:min(97%,1380px);margin:auto;padding:0 14px 50px}
-button,input,a,summary{font:inherit;color:inherit;cursor:pointer}
-a{text-decoration:none}button{border:none;background:none;padding:0}button:disabled{opacity:.55}
-:focus-visible{outline:2px solid #ffc390;outline-offset:3px}
-.flex,header,.logo,nav,.switch,.title,.controls,.amount,.presets,.row,.foot,.track{display:flex;align-items:center;gap:14px}
-header,.title,.amount,.foot{justify-content:space-between}
-header{height:78px}
-.logo{font:italic 1000 27px Arial;letter-spacing:-.06em;gap:9px}
-.logo i{width:38px;height:19px;transform:skew(-29deg);background:linear-gradient(90deg,#ff4624 0 15%,transparent 15% 23%,#ff633a 23% 46%,transparent 46% 54%,#ff8853 54%)}
-.logo span,.tiny,.rank,.switch,.track,.badge{font:700 12px var(--mono);letter-spacing:.1em;text-transform:uppercase}
-.logo span{font-size:11px;border-left:1px solid #596069;padding-left:13px;margin-left:4px;color:#b9c0c6}
-nav,.controls{font-size:14px;font-weight:600}.controls{margin-left:auto;margin-right:22px;border-right:1px solid var(--edge);padding-right:22px}
-.controls button{display:flex;gap:6px;align-items:center;color:#a7b3bd;min-height:38px}
-.controls button[aria-pressed=true]{color:white}
-.controls svg{width:19px;height:19px}
-.key{border:1px solid #46515c;padding:7px 12px;border-radius:6px}
-#world{width:100%;position:relative;overflow:hidden;border-radius:15px;isolation:isolate;background:#090e13;min-height:435px;aspect-ratio:2.28;display:flex;align-items:center}
-.scene,.scene img,.scene:after,#rain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.scene{z-index:-1;overflow:hidden}
-.scene{container-type:size;--x:61%;--y:52%}
-.shot{position:absolute;inset:0;opacity:0;transition:opacity .55s}
-.shot:first-child{opacity:1}
-.shot img{object-fit:cover;object-position:var(--x) var(--y)}
-.plate{position:absolute;left:var(--x);top:var(--y);transform:translate(calc(-1 * var(--x)),calc(-1 * var(--y)));width:max(100cqw,calc(100cqh * 1672 / 941));height:auto;fill:#101013;opacity:.94}
-.drive{transition:opacity 1.1s ease .35s;transform:scale(1.045)}
-.driving .drive{opacity:1;animation:cruise 2.8s ease-in-out infinite}
-@keyframes cruise{0%,100%{transform:scale(1.045) translate(0,0) rotate(0)}22%{transform:scale(1.045) translate(-.22%,.32%) rotate(-.1deg)}48%{transform:scale(1.045) translate(.12%,-.14%) rotate(.07deg)}74%{transform:scale(1.045) translate(-.12%,.22%) rotate(-.05deg)}}
-.drive .flow,.drive .pass,.drive .blur{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.4s ease .8s}
-.driving .drive .flow,.driving .drive .pass,.driving .drive .blur{opacity:1}
-.flow{mix-blend-mode:screen;filter:blur(5px);background:repeating-linear-gradient(90deg,transparent 0 9%,#ffa35c2e 11%,transparent 14%,transparent 23%,#d8e6ff1f 25%,transparent 28%);background-size:200% 100%;-webkit-mask:linear-gradient(transparent 58%,#000 72%);mask:linear-gradient(transparent 58%,#000 72%);animation:flow var(--spd,.7s) linear infinite}
-.blur{mix-blend-mode:screen;filter:blur(9px);background:repeating-linear-gradient(90deg,transparent 0 6%,#ffffff0d 9%,transparent 12%);background-size:200% 100%;-webkit-mask:radial-gradient(60% 50% at 10% 25%,#000,transparent);mask:radial-gradient(60% 50% at 10% 25%,#000,transparent);animation:flow calc(var(--spd,.7s)*1.6) linear infinite}
-.pass{mix-blend-mode:soft-light;background:linear-gradient(105deg,transparent 40%,#ffd2a066 48%,#fff3 50%,transparent 58%);background-size:300% 100%;animation:pass 3.4s cubic-bezier(.4,0,.6,1) infinite}
-@keyframes flow{from{background-position:0 0}to{background-position:100% 0}}
-@keyframes pass{0%{background-position:100% 0}55%,100%{background-position:0 0}}
-.boost{--spd:.32s}
-.boost .drive{animation-duration:1.1s}
-@media(prefers-reduced-motion:reduce){.driving .drive,.flow,.blur,.pass{animation:none}}
-.scene:after{content:'';background:linear-gradient(90deg,#04090dfa 0%,#060b11b3 20%,transparent 50%),linear-gradient(0deg,#070d13ab,transparent 28%)}
-#rain{opacity:.58}
-#info{width:39%;padding:4% 0 7% 4%;position:relative}
-.pick{animation:appear .38s ease-out}
-@keyframes appear{from{opacity:.45;transform:translateY(7px)}}
-.rank{color:#ff8c65;display:inline-flex;align-items:center;gap:9px}
-.rank:before{content:'';width:7px;height:7px;border-radius:50%;background:#ff6538;box-shadow:0 0 10px #ff5b2b}
-.price{font:700 clamp(76px,8.5vw,126px)/1 Arial;letter-spacing:-.085em;margin:10px 0 20px;font-variant-numeric:tabular-nums}
-.price sup{font-size:.46em;line-height:1.45;vertical-align:top;margin-left:.11em}
-.price small{font:500 17px var(--mono);color:#d3d9db;letter-spacing:0;margin-left:9px}
-h1,h2,p{margin:0}
-h1{font-size:clamp(24px,2.4vw,36px);line-height:1.13;letter-spacing:-.045em;overflow-wrap:anywhere}
-.sub{font-size:14px;line-height:1.4;color:var(--muted);margin-top:5px}
-.pick .sub{color:#c6cfd4}
-.action{display:inline-flex;justify-content:center;align-items:center;gap:14px;padding:13px 20px;font-weight:700;font-size:15px;border-radius:7px;background:var(--hot);color:#130e0b}
-.action:hover{background:#ff825f}
-#saving:empty + section{margin-top:24px}
-.route{
- display:inline-flex;align-items:center;gap:12px;margin-top:22px;padding:6px 17px 6px 7px;
- position:relative;overflow:hidden;border-radius:26px 9px 26px 26px;
- background:linear-gradient(112deg,#ffa269,#ff703e 48%,#ff5227);
- box-shadow:inset 0 1px 1px #ffdbaf,inset 0 -2px 2px #bc361e,0 5px 22px #fc481b38;
- color:#170f0b;font:italic 800 16px 'Segoe UI',Arial,sans-serif;letter-spacing:-.02em;
- transition:transform .2s,box-shadow .2s
-}
-.route svg{width:36px;height:36px;padding:7px;border-radius:50%;background:#15191e;fill:#fff;
- box-shadow:inset 0 2px 4px #0009,0 1px 1px #ffd5a7;transition:transform .3s}
-.route::after{content:'';width:17px;height:15px;transform:skew(-27deg);
- background:linear-gradient(90deg,#27100744 20%,transparent 20% 36%,#27100799 36% 60%,transparent 60% 76%,#271007 76%)}
-.route::before{content:'';position:absolute;inset:0 auto 0 -45%;width:35%;
- background:linear-gradient(90deg,transparent,#fff6,transparent);transform:skew(-25deg);pointer-events:none}
-.route:is(:hover,:focus-visible){transform:translateY(-2px);box-shadow:inset 0 1px 1px #ffdfbb,0 6px 24px #ff572555}
-.route:is(:hover,:focus-visible)::before{left:115%;transition:left .65s}
-.route:is(:hover,:focus-visible) svg{transform:rotate(-25deg)}
-.route:active{transform:scale(.97)}
-.switch{position:absolute;bottom:5%;left:4%;gap:12px}
-.switch button{border:1px solid #ffffff66;background:#0a111870;border-radius:50%;width:40px;height:40px;font:22px Arial}
-.switch button:hover{border-color:white;background:#ffffff25}
-#stage{min-width:60px;text-align:center}
-.caption{position:absolute;bottom:6%;right:3.5%;color:#e1e4e6;font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase}
-#calc{display:grid;grid-template-columns:1fr 1.12fr .66fr;gap:4%;align-items:center;padding:24px 3.5%;margin:24px 0 32px;background:linear-gradient(110deg,#1d2329,#11161b);border-radius:14px;border:1px solid #2e3439}
-#calc[hidden]{display:none}
-.tiny{color:var(--muted)}
-#km{display:block;font:600 clamp(32px,3vw,44px) Arial;letter-spacing:-.05em;margin:5px 0}
-#liters{font-size:13px}
-#cash{font:600 24px var(--mono)}
-input[type=range]{margin:12px 0;width:100%;height:6px;accent-color:var(--hot);display:block}
-.presets{gap:7px}.presets button,.tabs button{padding:8px 11px;background:#ffffff08;border:1px solid #ffffff20;border-radius:6px;white-space:nowrap;font-size:14px}
-.presets button{flex:1}
-.presets .on,.tabs .on{background:#ff62351c;color:#ff9068;border-color:#ff663c}
-#comparison{margin-top:12px;line-height:1.35;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
-#difference{display:block;color:var(--mint);font-size:clamp(16px,1.3vw,20px);font-weight:700;letter-spacing:-.03em}
-#best{width:100%;margin-top:8px;padding:10px 8px;gap:6px;background:#f4f4f2;font-size:14px}
-#best:hover{background:#ff986e}
-#best[hidden]{display:none}
-#calc>div{min-width:0}
-.title{padding:0 4px 16px}
-h2{font-size:26px;letter-spacing:-.05em}
-.tabs{display:flex;gap:6px}
-.rows{display:grid;grid-template-columns:1fr 1fr;column-gap:4%;padding:0 4px}
-.row{border-top:1px solid var(--edge);padding:16px 12px;text-align:left;min-width:0}
-.row:hover{background:#ffffff07}
-.row[aria-pressed=true]{background:linear-gradient(90deg,#ff633117,transparent);box-shadow:inset 3px 0 var(--hot)}
-.badge{color:var(--muted);width:26px;flex:none}
-.row strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}
-.row small{display:block;color:var(--muted);margin-top:3px;font-weight:400}
-.row b{margin-left:auto;font:600 22px var(--mono);letter-spacing:-.05em}
-.row[aria-pressed=true] b,.row[aria-pressed=true] .badge{color:#ff8969}
-details,form{padding:14px 0}input:not([type=range]){padding:12px;min-width:0;flex:1;border:1px solid #555;border-radius:7px}
-#loc-results{max-height:230px;overflow:auto;overscroll-behavior:contain}.loc-result{padding:10px;border-bottom:1px solid #414548;cursor:pointer}
-.loc-result-sub,#status{font-size:13px;color:var(--muted)}#status:not(:empty){margin:12px 0}
-@media(max-width:980px){
- #world{aspect-ratio:1.88;min-height:395px}.price{font-size:70px}.price small{font-size:14px}
- #info{width:43%}.presets button{padding:8px 5px}#calc{gap:2%;grid-template-columns:1fr 1.25fr .75fr;padding:20px 2%}.track{gap:4px}
-}
-@media(max-width:760px){
- main{width:100%;padding:0 12px 25px}header{height:62px}.logo{font-size:21px;gap:6px}.logo i{width:25px;height:15px}.logo span,.controls span,.caption{display:none}
- nav,.controls{gap:10px;font-size:12px}.controls{margin-right:10px;padding-right:10px}.controls button{width:24px;justify-content:center}
-
- #world{display:block;min-height:0;aspect-ratio:auto;background:#11171d}
- .scene{position:relative;aspect-ratio:1.5;height:auto}.scene{--x:73%;--y:50%}
- .scene:after{background:linear-gradient(0deg,#11171d,transparent 22%)}
- #info{margin:-4% 0 0;padding:0 16px 14px;width:auto;min-height:116px}
- .pick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 9px;align-items:center}
- .rank{font-size:10px;grid-column:1/-1}
- .price{grid-column:2;grid-row:2/4;font-size:clamp(43px,11vw,65px);margin:0}
- .price small{font-size:11px;margin-left:5px}.pick h1{font-size:23px;margin-top:3px}.pick .sub{font-size:13px;margin-top:0}
- .switch{left:auto;right:16px;bottom:15px;gap:6px}.switch button{width:34px;height:34px;font-size:19px}
- .route{margin-top:12px;justify-self:start;grid-column:1/-1;gap:8px;padding:6px 13px 6px 6px;font-size:14px}
- .route svg{width:32px;height:32px}
- #calc{grid-template-columns:1fr 1fr;gap:16px;padding:17px 15px;margin-bottom:24px}
- .slider{grid-area:2/1/3/3;border-top:1px solid var(--edge);padding-top:12px}
- .amount{justify-content:space-between}.tiny{font-size:11px}
- #liters{font-size:11px}#km{font-size:29px}#best{font-size:13px}#comparison{font-size:12px}
- .rows{grid-template-columns:1fr}.row{padding:13px 9px;gap:8px}.row b{font-size:19px}.title{padding-bottom:10px}h2{font-size:22px}.tabs button{font-size:12px;padding:7px}
-}
-@media(max-width:389px){.route::after{display:none}.route{font-size:13px}}
-@media(max-width:370px){.logo i{display:none}.switch{right:10px}.switch button{width:30px;height:30px}#stage{min-width:48px}.price{font-size:37px}.pick h1{font-size:20px}#info{padding-inline:11px}.track{font-size:10px}}
-@media(max-width:760px){#calc .tiny{font-size:10px;letter-spacing:.03em}#calc .tiny b{white-space:nowrap}#liters{line-height:1.55}.amount{align-items:center}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-#weather{display:inline-flex;align-items:center;color:#e3eaf1;font-size:13px;white-space:nowrap;gap:4px}
-#rain{opacity:.82}
-.scene img.sunlit{opacity:0;transition:opacity 1s ease}
-.day .scene img.sunlit.ready{opacity:1}
-.scene img{filter:saturate(calc(1 - var(--cloud,0)*.4)) brightness(calc(1 - var(--cloud,0)*.18))}
-.scene:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;transition:opacity 1s;opacity:0;background:linear-gradient(#c5d2e0cc,transparent 70%)}
-.scene:after{z-index:3}
-#rain{z-index:2}
-[data-sky=cloud] .scene:before{opacity:calc(var(--cloud)*.48)}
-[data-sky=fog] .scene:before{opacity:1;background:linear-gradient(#d5dfeaf0,#b8cad599 54%,#b5c3d12b)}
-[data-sky=snow] .scene:before{opacity:.75;background:linear-gradient(#b8d5f399,transparent 55%,#f0f7ff77)}
-[data-sky=rain] .scene:before,[data-sky=storm] .scene:before{opacity:1;background:linear-gradient(#14243988,transparent)}
-[data-sky=storm] .scene img{filter:brightness(.63) saturate(.65)}
-.day .scene:after{background:linear-gradient(90deg,#03070cf0,#05091199 25%,transparent 55%),linear-gradient(0deg,#070d1388,transparent 22%)}
-@media(max-width:760px){
- #weather{position:absolute;top:10px;right:10px;z-index:5;font-size:12px;padding:6px 9px;background:#070e18b8;border-radius:6px}
- .day .scene:after{background:linear-gradient(0deg,#11171d,transparent 23%)}
-}
-@media(min-width:761px){#weather{position:absolute;top:7%;left:4%;z-index:5;text-shadow:0 1px 5px #000}}
-    .pg-list { display: flex; flex-direction: column; gap: 4px; margin: 0 -6px; }
-    .pg-row {
-      display: grid; grid-template-columns: 4.2em minmax(0, 1fr) 5.6em; align-items: center; gap: 12px;
-      padding: 6px; border-radius: 10px; text-align: left; transition: background .15s;
-    }
-    .pg-row:hover { background: rgba(255,255,255,.04); }
-    .pg-price { font-family: var(--mono); font-weight: 700; font-size: .95rem; color: var(--c); }
-    .pg-bar { position: relative; height: 26px; display: flex; align-items: center; min-width: 0; }
-    .pg-bar i {
-      position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); min-width: 6px; border-radius: 6px;
-      background: color-mix(in srgb, var(--c) 30%, transparent); border-left: 3px solid var(--c);
-      transform-origin: left; animation: barGrow .8s var(--ease) both; animation-delay: calc(var(--n) * 60ms + .2s);
-    }
-    .pg-bar em {
-      position: relative; font-style: normal; font-size: .84rem; padding-left: 10px;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .pg-delta { font-family: var(--mono); font-size: .8rem; color: var(--steel); text-align: right; }
-    .pg-delta.best { color: var(--mint); font-family: var(--display); font-weight: 600; }
-    .pg-hint { margin-top: 12px; font-size: .78rem; color: var(--steel); }
-
-
-:root{--steel:var(--muted);--mint:#78e1be;--brake:#fc8b7b;--display:inherit;--ease:ease-out}
-#ptr{position:fixed;inset:0 0 auto;z-index:10;background:#15191e;color:#ff916a;text-align:center;line-height:42px;height:0;overflow:hidden}
-body{overscroll-behavior-y:contain}
-#setup{font-size:14px}#setup details{flex:1;min-width:0;padding:0}
-#setup summary{padding:10px 0}
-#setup .location{display:flex;align-items:baseline;gap:12px}
-
-#setup form{display:flex;gap:8px;align-items:stretch}
-#setup input{width:100%;font-size:16px}
-#setup .register{display:inline-block;color:#ff936b;margin-bottom:12px}
-#setup .loc-result{width:100%;display:block;text-align:left}
-#status{margin-top:5px}
-#spread{margin-top:32px}
-.card-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.card-head p,footer{font-size:13px;color:var(--muted)}
-footer{margin-top:30px;padding:18px 0;border-top:1px solid var(--edge);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
-footer a{text-decoration:underline;text-underline-offset:3px}
-.station-line{display:flex;min-width:0;align-items:center;border-top:1px solid var(--edge)}
-.station-line .row{flex:1;border:none;position:relative;padding-left:9px;gap:8px}
-.station-line .row strong{flex:1;min-width:0}
-.station-line .row small{text-overflow:ellipsis;overflow:hidden}
-.station-line .row b{text-align:right;font-size:19px}
-.station-line .row b small{color:var(--muted);font:500 11px var(--mono);margin-top:4px;letter-spacing:0}
-.station-line .row b .down{color:var(--mint)}.station-line .row b .up{color:var(--brake)}
-.costbar{position:absolute;height:2px;bottom:2px;left:42px;width:calc((100% - 130px)*var(--percent));background:var(--color)}
-.map{display:grid;place-items:center;min-width:36px;height:44px;color:#ff9068}
-.map svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.75}
-.closed{opacity:.84}.closed .row:disabled{opacity:.85}.closed .row{cursor:default}
-.flash{animation:flash 1.4s ease-out}
-@keyframes flash{from{background:#ff71374a}}
-@keyframes barGrow{from{transform:scaleX(0)}}
-.reload{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.reload i{width:20px;height:20px;border-radius:50%;background:conic-gradient(var(--hot) var(--left),#444 0);mask:radial-gradient(transparent 51%,black 54%)}
-#saving{font-size:13px;margin:12px 0;color:var(--mint)}
-#saving:empty{display:none}
-@media(max-width:760px){.pg-row{gap:6px;grid-template-columns:3.6em minmax(0,1fr) 4.8em}.pg-delta{font-size:11px}.reload{font-size:0;gap:0}.reload{position:relative}.reload:after{content:"↻";position:absolute;inset:0;display:grid;place-items:center;font-size:15px}.reload i{width:27px;height:27px}.station-line .row{padding-right:4px}.badge{width:19px}.station-line .row b{font-size:17px}.map{min-width:32px}#setup form .action{padding:10px}}
-@media(max-width:380px){#setup .location{flex-wrap:wrap}#setup details{flex-basis:100%}}
-</style><link rel="stylesheet" href="./night.css?v=road1"></head>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./nb3.css?v=nb3-1">
+</head>
 <body><div id="ptr"><span id="ptr-text">Ziehen</span></div><main>
-<header><div class="logo"><i></i>TANK<span>Mokka 2025</span></div>
+<header><div class="logo"><i></i>TANK<span>Mokka 2025</span><em class="plate-tag" aria-hidden="true"><b>D</b>H · ML 431</em></div>
 <div class="controls">
 <button id="sound" aria-pressed="false" aria-label="Ton umschalten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 9h4l6-5v16l-6-5H3zM17 8q4 4 0 8m3-11q6 7 0 14"/></svg><span>Ton</span></button></div><nav id="nav"></nav></header>
 <div class="location-bar"><div id="setup"></div><div id="status"></div></div>
 <section id="world">
 <a id="weather" href="https://open-meteo.com/" target="_blank" rel="noopener" aria-live="polite">Wetter …</a>
 <div class="scene">
-  <div class="shot drive">
-    <img src="mokka-2025/drive.webp" alt="Schwarzer Opel Mokka 2025 unterwegs">
-    <img class="sunlit" data-day="mokka-2025/drive-day.webp" alt="">
-    <svg class="plate" viewBox="0 0 1672 941" aria-hidden="true">
-      <defs>
-        <linearGradient id="euro" x2="1" y2="1">
-          <stop stop-color="#21498a"/><stop offset="1" stop-color="#102f64"/>
-        </linearGradient>
-        <radialGradient id="lamp">
-          <stop stop-color="#ffebce" stop-opacity=".44"/><stop offset="1" stop-color="#f8c593" stop-opacity="0"/>
-        </radialGradient>
-        <linearGradient id="rim" x2="0" y2="1">
-          <stop stop-color="#080c10" stop-opacity=".38"/><stop offset=".18" stop-color="#ffffff" stop-opacity=".05"/>
-          <stop offset=".85" stop-color="#ffffff" stop-opacity=".02"/><stop offset="1" stop-color="#121319" stop-opacity=".38"/>
-        </linearGradient>
-        <filter id="lens" x="-4%" y="-10%" width="108%" height="120%" color-interpolation-filters="sRGB">
-          <feGaussianBlur stdDeviation="1.25"/>
-        </filter>
-        <g id="letters" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="currentColor">
-          <path d="M0 0H10V28H34V0H44V70H34V39H10V70H0Z"/>
-          <path transform="translate(111)" d="M0 70V0H10L22 30L34 0H44V70H34V23L25 46H19L10 23V70Z"/>
-          <path transform="translate(170)" d="M0 0H11V59H40V70H0Z"/>
-          <path transform="translate(243)" d="M24 0H35L11 44H27V29H37V44H43V54H37V70H27V54H0V44Z"/>
-          <path transform="translate(300)" d="M1 0H39V10L23 29Q40 30 40 46V53Q40 70 23 70H15Q1 69 0 54L10 52Q11 60 18 60H22Q30 60 30 52V47Q30 39 22 39H13V30L29 10H11V16H1Z"/>
-          <path transform="translate(357)" d="M0 15L15 0H26V60H39V70H0V60H15V14L4 25H0Z"/>
-        </g>
-        <g id="registration" aria-label="H ML 431">
-          <rect x="1" y="1" width="518" height="108" rx="8" fill="#d2d7d4" fill-opacity=".29" stroke="#18181a" stroke-width="4"/>
-          <path d="M10 3H47V107H10Q3 107 3 100V10Q3 3 10 3" fill="url(#euro)"/>
-          <circle cx="25" cy="33" r="13.5" fill="none" stroke="#f8ca51" stroke-width="3.5" stroke-dasharray="3.25 3.819"/>
-          <path d="M18 65H25Q34 65 34 74V78Q34 87 25 87H18ZM22 69V83H25Q30 83 30 78V74Q30 69 25 69Z" fill="#d5dde5" fill-rule="evenodd"/>
-          <g transform="translate(83 18)">
-            <use href="#letters" y="2.8" x=".7" color="#f4f3ea" opacity=".58"/>
-            <use href="#letters" color="#151619"/>
-          </g>
-          <g transform="translate(160 74)">
-            <circle r="22" fill="#c6cbcd" stroke="#575b5c" stroke-width="2"/>
-            <circle r="17" stroke="#5d666f" stroke-width="4" stroke-dasharray="1.7 2" fill="none"/>
-            <path d="M-9-11H9V2Q9 9 0 12Q-9 9-9 2Z" fill="#9d3849"/>
-            <path d="M-6-4L-1-8L-2-3L5-1L6 5L2 2L-3 1L-5 5L-4-1Z" fill="#dedfd3"/>
-          </g>
-          <rect x="2" y="2" width="516" height="106" rx="7" fill="url(#rim)"/>
-        </g>
-        <g id="rearPlate" filter="url(#lens)">
-          <use href="#registration"/>
-          <circle cx="160" cy="24" r="17" fill="#789dbe" stroke="#565960" stroke-width="2"/>
-          <circle cx="160" cy="24" r="12" stroke="#374451" stroke-width="6" stroke-dasharray="1.8 4.48" fill="none"/>
-          <circle cx="160" cy="24" r="4" fill="#435561"/>
-          <ellipse cx="145" cy="11" rx="101" ry="73" fill="url(#lamp)"/>
-          <ellipse cx="414" cy="12" rx="97" ry="69" fill="url(#lamp)"/>
-        </g>
-      </defs>
-      <use href="#registration" filter="url(#lens)" transform="matrix(.307 .010 0 .389 560 532)"/>
-    </svg>
-    <i class="blur"></i><i class="flow"></i><i class="pass"></i>
-  </div>
+  <img class="poster" src="nb3/drive-hml431-night.webp" alt="Schwarzer Opel Mokka 2025 H ML 431 unterwegs">
+  <img class="poster sunlit" data-day="nb3/drive-hml431-day.webp" alt="">
+  <canvas id="drive-canvas" aria-hidden="true"></canvas>
   <canvas id="rain" aria-hidden="true"></canvas>
 </div>
 <div id="info" aria-live="polite"></div>
 <div class="switch"><button aria-label="Vorige Station" onclick="selectStation(current-1)">←</button><span id="stage"></span><button aria-label="Nächste Station" onclick="selectStation(current+1)">→</button></div>
-<div class="caption" id="caption">Mokka 2025 &nbsp; / &nbsp; 01</div></section>
+<div class="caption" id="caption">Mokka 2025 · H ML 431</div></section>
 <div id="saving"></div><section><div class="title"><h2>Stationen</h2><div class="tabs" id="tabs"></div></div><div class="rows" id="rows"></div></section>
 <section id="calc">
 <div class="range">
  <div class="dial">
   <svg viewBox="0 0 200 116" aria-hidden="true">
-   <path d="M12 102 A88 88 0 0 1 188 102" pathLength="100" stroke="#39434b"/>
+   <path d="M12 102 A88 88 0 0 1 188 102" pathLength="100" stroke="rgba(255,255,255,.1)"/>
    <path id="arc" d="M12 102 A88 88 0 0 1 188 102" pathLength="100" stroke="var(--hot)" stroke-dasharray="0 100"/>
-   <path d="M22 102 A78 78 0 0 1 178 102" pathLength="100" stroke="#aab4bb" stroke-width="4" stroke-dasharray=".45 4.55"/>
+   <path d="M22 102 A78 78 0 0 1 178 102" pathLength="100" stroke="rgba(255,255,255,.35)" stroke-width="4" stroke-dasharray=".45 4.55"/>
   </svg>
   <span class="tiny">Reichweite</span><strong id="km"></strong>
  </div>
  <p class="sub" id="liters"></p>
 </div>
-<div class="slider"><div class="amount"><span class="tiny">Tankbudget</span><output id="cash"></output></div><input id="amount" type="range" min="5" max="100" step="1" value="40" aria-label="Betrag" oninput="budget(+this.value)">
-<div class="presets"><button data-val="20">20 €</button><button data-val="40">40 €</button><button data-val="60">60 €</button><button data-val="0">Volltank</button></div></div>
-<div><div class="tank-level">Opel Mokka <span id="level" title="Anteil der Tankfüllung am 44-Liter-Tank"></span></div>
-<div id="comparison" aria-live="polite"><strong id="difference"></strong><span id="basis"></span></div>
-<button id="best" class="action" onclick="selectStation(0,true)" hidden>Zum Bestpreis →</button></div>
+<div class="slider">
+ <div class="mokka-stage">
+  <div class="tank-level"><span>Opel Mokka · 44 L</span><span id="level" title="Anteil der Tankfüllung am 44-Liter-Tank"></span></div>
+  <div class="mokka-wrap">
+   <img class="mokka-cutout" src="nb3/mokka-profile.webp" alt="Opel Mokka 2025 Seitenprofil">
+   <div class="tank-beam" aria-hidden="true"><i></i></div>
+  </div>
+ </div>
+ <div class="amount"><span class="tiny">Tankbudget</span><output id="cash"></output></div>
+ <input id="amount" type="range" min="5" max="100" step="1" value="40" aria-label="Betrag" oninput="budget(+this.value)">
+ <div class="presets"><button data-val="20">20 €</button><button data-val="40">40 €</button><button data-val="60">60 €</button><button data-val="0">Volltank</button></div>
+</div>
+<div class="deal">
+ <div id="comparison" aria-live="polite"><strong id="difference"></strong><span id="basis"></span></div>
+ <button id="best" class="action" onclick="selectStation(0,true)" hidden>Zum Bestpreis →</button>
+</div>
 </section>
 <section id="spread"></section>
 <footer><a href="./klassik.html">Klassik · LED & Tankanzeige</a><a href="https://creativecommons.tankerkoenig.de/" target="_blank" rel="noopener">Tankerkönig</a><a href="https://open-meteo.com/" target="_blank" rel="noopener">Wetter · Open-Meteo</a></footer></main>
@@ -357,7 +99,7 @@ let st = {
   euros:      parseInt(lsGet('t_euros', '20')) || 20,
   loading:    false,
   error:      null,
-  shownLed:   null,   // last price string shown on the pylon (for the rolling digits)
+  shownLed:   null,
 };
 
 /* ── Sort + Cheapest ─────────────────────────────── */
@@ -504,11 +246,271 @@ $('sound').onclick=()=>{
  $('sound').setAttribute('aria-pressed','true');note(660,.14,.045)
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)mute()});
-let tripTimer,parked=null;
-const world=$('world'),rain=$('rain'),ctx=rain.getContext('2d');
+
+let parked=null,boostUntil=0;
+const world=$('world'),sceneEl=document.querySelector('.scene');
+const driveCanvas=$('drive-canvas'),dctx=driveCanvas.getContext('2d');
+const rain=$('rain'),ctx=rain.getContext('2d');
 const random=randomSource(562);
 let last=0;
 const drops=Array.from({length:280},()=>({x:random(),y:random(),z:random()}));
+
+/* ── 60fps Real-Road Multi-Layer Driving Engine ──── */
+const VW=1672,VH=941,LOOP_T=1360,OVERLAP=VW-LOOP_T;
+let roadN=null,carN=null,roadD=null,carD=null,tilesN=null,tilesD=null,dayReady=false,dayLoading=false;
+let targetDay=0,dayBlend=0,dayFrom=0,daySwitchAt=0,hasDayInit=false,skyOff=0,midOff=0,roadOff=0,wheelAngle=0;
+const sprayRand=randomSource(431);
+const sprays=Array.from({length:110},(_,i)=>({
+  hub:i%3, x:0, y:0, vx:0, vy:0, life:sprayRand(), max:0.22+sprayRand()*0.26, size:1.2+sprayRand()*2.2
+}));
+function resetSpray(p){
+  const hubs=[[638,708],[1012,726],[1412,663]],h=hubs[p.hub];
+  p.x=h[0]+(sprayRand()-.2)*18;
+  p.y=h[1]-sprayRand()*14;
+  p.vx=460+sprayRand()*420;
+  p.vy=-10-sprayRand()*38;
+  p.life=0;
+  p.max=0.18+sprayRand()*0.26;
+}
+sprays.forEach(resetSpray);
+
+function mkCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+function featherH(img,sx,sy,sw,sh,dw,dh,fadeTop,fadeBot){
+  const c=mkCanvas(LOOP_T,dh),g=c.getContext('2d');
+  g.drawImage(img,sx,sy,LOOP_T,sh,0,0,LOOP_T,dh);
+  const strip=mkCanvas(OVERLAP,dh),sg=strip.getContext('2d');
+  sg.drawImage(img,sx+LOOP_T,sy,OVERLAP,sh,0,0,OVERLAP,dh);
+  sg.globalCompositeOperation='destination-in';
+  const hg=sg.createLinearGradient(0,0,OVERLAP,0);
+  hg.addColorStop(0,'rgba(0,0,0,1)');hg.addColorStop(1,'rgba(0,0,0,0)');
+  sg.fillStyle=hg;sg.fillRect(0,0,OVERLAP,dh);
+  g.drawImage(strip,0,0);
+  if(fadeTop>0||fadeBot>0){
+    g.globalCompositeOperation='destination-in';
+    const vg=g.createLinearGradient(0,0,0,dh);
+    if(fadeTop>0){vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(fadeTop/dh,'rgba(0,0,0,1)');}
+    else vg.addColorStop(0,'rgba(0,0,0,1)');
+    if(fadeBot>0){vg.addColorStop(1-fadeBot/dh,'rgba(0,0,0,1)');vg.addColorStop(1,'rgba(0,0,0,0)');}
+    else vg.addColorStop(1,'rgba(0,0,0,1)');
+    g.fillStyle=vg;sg.fillRect(0,0,LOOP_T,dh);
+  }
+  return c;
+}
+function buildRoadTiles(img){
+  const sky=mkCanvas(VW*2,360),sg=sky.getContext('2d');
+  sg.drawImage(img,0,0,VW,360,0,0,VW,360);
+  sg.save();sg.translate(VW*2,0);sg.scale(-1,1);
+  sg.drawImage(img,0,0,VW,360,0,0,VW,360);sg.restore();
+  const mid=featherH(img,0,275,VW,215,LOOP_T,215,48,0);
+  const road=featherH(img,0,451,VW,490,LOOP_T,490,32,0);
+  return {sky,mid,road};
+}
+function loadAsset(src,cb){
+  const im=new Image();im.decoding='async';
+  im.onload=()=>cb(im);im.src=src;
+}
+function initNightAssets(){
+  loadAsset('nb3/road-empty-night.webp',im=>{roadN=im;tilesN=buildRoadTiles(im);checkDriveReady();});
+  loadAsset('nb3/mokka-car-night.webp',im=>{carN=im;checkDriveReady();});
+}
+function onDayDecoded(){
+  dayReady=Boolean(roadD&&carD);
+  if(dayReady&&!hasDayInit&&targetDay===1){
+    dayBlend=1;dayFrom=1;hasDayInit=true;
+    renderDriveFrame(performance.now(),0.016);
+  }
+}
+function loadDayAssets(){
+  if(dayLoading||dayReady)return;
+  dayLoading=true;
+  loadAsset('nb3/road-empty-day.webp',im=>{roadD=im;tilesD=buildRoadTiles(im);onDayDecoded();});
+  loadAsset('nb3/mokka-car-day.webp',im=>{carD=im;onDayDecoded();});
+}
+function checkDriveReady(){
+  if(tilesN&&carN&&!reduce.matches){
+    driveCanvas.classList.add('live');
+    renderDriveFrame(performance.now(),0.016);
+  }
+}
+initNightAssets();
+
+function drawTiled(c,y,off,loopW){
+  const x=((off%loopW)+loopW)%loopW;
+  dctx.drawImage(c,x-loopW,y);
+  dctx.drawImage(c,x,y);
+  if(x+loopW<VW)dctx.drawImage(c,x+loopW,y);
+}
+function drawRoadSet(t,alpha){
+  if(!t||alpha<=0.01)return;
+  dctx.save();
+  dctx.globalAlpha=alpha;
+  drawTiled(t.sky,0,skyOff,VW*2);
+  drawTiled(t.mid,275,midOff,LOOP_T);
+  drawTiled(t.road,451,roadOff,LOOP_T);
+  dctx.restore();
+}
+function drawWheelGlint(cx,cy,rx,ry,ang,strength){
+  dctx.save();
+  dctx.beginPath();dctx.ellipse(cx,cy,rx,ry,0,0,tau);dctx.clip();
+  dctx.translate(cx,cy);dctx.scale(1,ry/rx);dctx.rotate(ang);
+  for(let i=0;i<5;i++){
+    dctx.rotate(tau/5);
+    const g=dctx.createLinearGradient(0,0,rx,0);
+    g.addColorStop(0.18,'rgba(255,255,255,0)');
+    g.addColorStop(0.58,`rgba(218,232,255,${strength})`);
+    g.addColorStop(0.95,'rgba(255,255,255,0)');
+    dctx.fillStyle=g;
+    dctx.beginPath();dctx.moveTo(0,0);dctx.arc(0,0,rx,-0.16,0.16);dctx.closePath();dctx.fill();
+  }
+  dctx.restore();
+}
+function renderDriveFrame(tMs,dt){
+  if(!tilesN||!carN||reduce.matches)return;
+  const tSec=tMs*0.001;
+  const boostLeft=Math.max(0,boostUntil-tMs);
+  const boostRatio=boostLeft>0?Math.pow(boostLeft/1400,0.65):0;
+  const v=1+1.35*boostRatio;
+
+  if(dayReady){
+    if(!hasDayInit){dayBlend=targetDay;dayFrom=targetDay;hasDayInit=true;}
+    else if(dayBlend!==targetDay){
+      const p=Math.min(1,Math.max(0,(tMs-daySwitchAt)/900));
+      dayBlend=dayFrom+(targetDay-dayFrom)*p;
+    }
+  }
+  skyOff=(skyOff+14*v*dt)%(VW*2);
+  midOff=(midOff+210*v*dt)%LOOP_T;
+  roadOff=(roadOff+560*v*dt)%LOOP_T;
+  wheelAngle-=9.5*v*dt;
+
+  const cw=driveCanvas.width,ch=driveCanvas.height;
+  if(!cw||!ch)return;
+  const scale=Math.max(cw/VW,ch/VH);
+  const mobile=window.innerWidth<=760;
+  const px=mobile?0.66:0.61,py=0.52;
+  const offX=(cw-VW*scale)*px,offY=(ch-VH*scale)*py;
+
+  dctx.clearRect(0,0,cw,ch);
+  dctx.save();
+  dctx.translate(offX,offY);
+  dctx.scale(scale,scale);
+
+  // 1. 3-band parallax seamless road & mountain scenery (always alpha=1 so poster never ghosts through)
+  const useDay=dayReady&&dayBlend>0.01;
+  if(!useDay){
+    drawRoadSet(tilesN,1);
+  }else if(dayBlend>=0.99){
+    drawRoadSet(tilesD,1);
+  }else{
+    drawRoadSet(tilesN,1);
+    drawRoadSet(tilesD,dayBlend);
+  }
+
+  // 2. Subtle asphalt micro-streaks moving along road perspective for high-speed feel
+  const roadStreakAlpha=(0.075+0.05*boostRatio)*(1-dayBlend*0.45);
+  dctx.save();
+  dctx.beginPath();dctx.rect(0,485,VW,VH-485);dctx.clip();
+  for(let i=0;i<14;i++){
+    const period=1800,laneT=((roadOff*1.45+i*235)%period)/period;
+    const sx=-240+laneT*(VW+480);
+    const sy=530+((i*67)%390)-laneT*52;
+    const len=110+(i%4)*55+boostRatio*90;
+    const g=dctx.createLinearGradient(sx,sy,sx+len,sy-len*0.075);
+    g.addColorStop(0,'rgba(255,255,255,0)');
+    g.addColorStop(0.5,i%3===0?`rgba(255,152,72,${roadStreakAlpha*1.45})`:`rgba(210,230,255,${roadStreakAlpha})`);
+    g.addColorStop(1,'rgba(255,255,255,0)');
+    dctx.strokeStyle=g;dctx.lineWidth=1.4+(i%3)*0.7;
+    dctx.beginPath();dctx.moveTo(sx,sy);dctx.lineTo(sx+len,sy-len*0.075);dctx.stroke();
+  }
+  dctx.restore();
+
+  // 3. LED headlight projection pool ahead of bumper (night / overcast)
+  const nightVis=1-dayBlend*0.92;
+  if(nightVis>0.05){
+    dctx.save();
+    dctx.globalCompositeOperation='screen';
+    const hg=dctx.createRadialGradient(420,665,24,335,695,380);
+    hg.addColorStop(0,`rgba(225,240,255,${0.26*nightVis})`);
+    hg.addColorStop(0.45,`rgba(180,210,255,${0.1*nightVis})`);
+    hg.addColorStop(1,'rgba(0,0,0,0)');
+    dctx.fillStyle=hg;
+    dctx.beginPath();dctx.ellipse(335,695,380,96,-0.07,0,tau);dctx.fill();
+    dctx.restore();
+  }
+
+  // 4. Grounded contact shadow beneath wheels
+  const bump=Math.sin(tSec*7.2)*1.35+Math.sin(tSec*12.9)*0.6;
+  const pitch=Math.sin(tSec*5.1)*0.002-boostRatio*0.0024;
+  const surgeX=-boostRatio*16;
+  dctx.save();
+  dctx.translate(surgeX,0);
+  const sg=dctx.createRadialGradient(970,694,40,970,694,460);
+  sg.addColorStop(0,`rgba(2,4,8,${0.66+0.12*dayBlend})`);
+  sg.addColorStop(0.62,`rgba(2,4,8,${0.32+0.1*dayBlend})`);
+  sg.addColorStop(1,'rgba(2,4,8,0)');
+  dctx.fillStyle=sg;
+  dctx.beginPath();dctx.ellipse(970,696,470,68,-0.04,0,tau);dctx.fill();
+  dctx.restore();
+
+  // 5. Nano Banana 3 Mokka cutout (with photo-baked H ML 431 plate) + spinning alloy glints
+  dctx.save();
+  dctx.translate(980+surgeX,550+bump);
+  dctx.rotate(pitch);
+  dctx.translate(-980,-550);
+  if(useDay){
+    if(dayBlend>=0.99){
+      dctx.drawImage(carD,0,0,VW,VH);
+    }else{
+      dctx.drawImage(carN,0,0,VW,VH);
+      dctx.globalAlpha=dayBlend;dctx.drawImage(carD,0,0,VW,VH);
+      dctx.globalAlpha=1;
+    }
+  }else{
+    dctx.drawImage(carN,0,0,VW,VH);
+  }
+  const glintStr=0.14+0.12*boostRatio;
+  dctx.globalCompositeOperation='lighter';
+  drawWheelGlint(1012,609,86,108,wheelAngle,glintStr);
+  drawWheelGlint(1406,567,64,84,wheelAngle*1.06,glintStr*0.9);
+  dctx.restore();
+
+  // 6. Fine misty tire water spray streaks (active at night or during live rain/storm)
+  const wet=Math.max(1-dayBlend*0.92,(conditions&&['rain','storm'].includes(conditions.type))?0.92:0);
+  if(wet>0.12){
+    dctx.save();
+    for(const p of sprays){
+      p.life+=dt;
+      if(p.life>=p.max)resetSpray(p);
+      const frac=p.life/p.max;
+      const pxPos=p.x+surgeX+p.vx*v*p.life;
+      const pyPos=p.y+p.vy*p.life+18*frac*frac;
+      const a=(1-frac)*0.16*wet*(1+0.35*boostRatio);
+      dctx.fillStyle=`rgba(218,232,248,${a})`;
+      dctx.beginPath();
+      dctx.ellipse(pxPos,pyPos,p.size*(4+frac*5.5),p.size*0.36,-0.07,0,tau);
+      dctx.fill();
+    }
+    dctx.restore();
+  }
+
+  // 7. Passing highway streetlight gloss sweep above bumper (keeps H ML 431 plate razor-sharp)
+  const sweepPhase=(tSec%3.6)/3.6;
+  if(sweepPhase<0.45&&nightVis>0.1){
+    const sx=-300+(sweepPhase/0.45)*(VW+600);
+    dctx.save();
+    dctx.beginPath();dctx.rect(0,0,VW,505);dctx.clip();
+    dctx.globalCompositeOperation='soft-light';
+    const lg=dctx.createLinearGradient(sx-120,0,sx+120,505);
+    lg.addColorStop(0,'rgba(255,205,145,0)');
+    lg.addColorStop(0.5,`rgba(255,214,162,${0.13*nightVis})`);
+    lg.addColorStop(1,'rgba(255,205,145,0)');
+    dctx.fillStyle=lg;dctx.fillRect(0,0,VW,505);
+    dctx.restore();
+  }
+
+  dctx.restore();
+}
+
 const weatherInterval=15*60*1000;
 let locationKey='',weatherAt=0,request=null,conditions=null,weatherPlace='';
 function weatherType(code){
@@ -526,13 +528,21 @@ function paintWeather(data){
  const [type,description]=weatherType(data.weather_code);
  conditions={type,wind:Math.min(1,(data.wind_speed_10m||0)/55),
    density:Math.min(1,.17+(data.precipitation||0)*.35+(type==='storm'?.5:0))};
- const day=!!data.is_day;
- if(day)document.querySelectorAll('img[data-day]').forEach(img=>{
-   if(!img.hasAttribute('src')){
-     img.onload=()=>img.classList.add('ready');
-     img.src=img.dataset.day
-   }
- });
+ const day=!!data.is_day,nextDay=day?1:0;
+ if(nextDay!==targetDay){
+   dayFrom=dayBlend;targetDay=nextDay;daySwitchAt=performance.now();
+ }
+ if(!hasDayInit&&nextDay===0)hasDayInit=true;
+ if(day){
+   loadDayAssets();
+   if(dayReady&&!hasDayInit){dayBlend=1;dayFrom=1;hasDayInit=true;renderDriveFrame(performance.now(),0.016);}
+   document.querySelectorAll('img[data-day]').forEach(img=>{
+     if(!img.hasAttribute('src')){
+       img.onload=()=>img.classList.add('ready');
+       img.src=img.dataset.day
+     }
+   });
+ }
  world.classList.toggle('day',day);
  world.dataset.sky=type;
  world.style.setProperty('--cloud',Math.max(0,Math.min(1,(data.cloud_cover||0)/100)));
@@ -548,7 +558,7 @@ async function weatherFor(pos,place){
  if(key===locationKey&&(request||Date.now()-weatherAt<weatherInterval))return;
  request?.abort();
  if(key!==locationKey){
-   conditions=null;weatherAt=0;world.dataset.sky='';world.style.removeProperty('--cloud');world.classList.remove('day');
+   conditions=null;weatherAt=0;targetDay=0;world.dataset.sky='';world.style.removeProperty('--cloud');world.classList.remove('day');
    ctx.clearRect(0,0,rain.width,rain.height);
    $('weather').textContent='Wetter …';$('weather').title=place
  }
@@ -568,7 +578,7 @@ async function weatherFor(pos,place){
    if(conditions&&Date.now()-weatherAt<3600000){
      $('weather').textContent=$('weather').textContent.split(' · alt')[0]+' · alt';
    }else{
-     conditions=null;world.dataset.sky='';world.style.removeProperty('--cloud');world.classList.remove('day');
+     conditions=null;targetDay=0;world.dataset.sky='';world.style.removeProperty('--cloud');world.classList.remove('day');
      ctx.clearRect(0,0,rain.width,rain.height);
      $('weather').textContent='Wetter offline';$('weather').title=place
    }
@@ -584,9 +594,15 @@ function refreshWeather(){
 setInterval(refreshWeather,60000);
 document.addEventListener('visibilitychange',refreshWeather);
 new ResizeObserver(()=>{
- rain.width=rain.clientWidth*1.5;rain.height=rain.clientHeight*1.5
-}).observe(rain);
-reduce.addEventListener('change',()=>ctx.clearRect(0,0,rain.width,rain.height));
+ const dpr=Math.min(window.devicePixelRatio||1,2);
+ driveCanvas.width=Math.max(1,Math.round(sceneEl.clientWidth*dpr));
+ driveCanvas.height=Math.max(1,Math.round(sceneEl.clientHeight*dpr));
+ rain.width=rain.clientWidth*1.5;rain.height=rain.clientHeight*1.5;
+}).observe(sceneEl);
+reduce.addEventListener('change',()=>{
+ ctx.clearRect(0,0,rain.width,rain.height);
+ driveCanvas.classList.toggle('live',!reduce.matches&&Boolean(tilesN&&carN));
+});
 function shower(dt){
  const w=rain.width,h=rain.height,fast=world.classList.contains('driving');
  ctx.clearRect(0,0,w,h);
@@ -612,6 +628,7 @@ function gauge(litres){
  $('liters').textContent=de(litres,1)+'\u00a0L E10 · '+de(CAR.consumption,1)+'\u00a0L/100\u00a0km\nVolltank '+de(CAR.tank*list[current].e10,2)+' €';
  $('level').textContent=Math.round(pct)+'%';
  $('arc').setAttribute('stroke-dasharray',pct+' 100');
+ $('calc').style.setProperty('--fill',Math.min(100,Math.max(0,pct)).toFixed(1)+'%');
 
  // Compare the same volume at both stations. Round the difference only once.
  const cheapest=list[0], price=list[current].e10;
@@ -621,29 +638,33 @@ function gauge(litres){
  $('difference').textContent=best?'✓ Bestpreis':extra?de(extra/100,2)+' € sparen':'< 0,01 € sparen';
  $('basis').textContent=best?'Günstigster Preis im Umkreis':'Bei '+(cheapest.brand||cheapest.name||'Station 1')+' für '+de(litres,1)+' L';
 }
-// Park at the station first, then keep driving while the app is open.
 function startDrive(){
  if(reduce.matches||world.classList.contains('driving'))return;
- world.classList.add('driving');$('caption').textContent='Unterwegs / 02';rev()
+ world.classList.add('driving');$('caption').textContent='Mokka 2025 · H ML 431';rev()
 }
 startDrive();
 function drive(){
  const next=list[current];
  if(next&&parked&&parked.id!==next.id&&!reduce.matches){
-  startDrive();world.classList.remove('boost');void world.offsetWidth;world.classList.add('boost');rev();
-  clearTimeout(tripTimer);tripTimer=setTimeout(()=>world.classList.remove('boost'),1400)
+  startDrive();boostUntil=performance.now()+1400;rev();
  }
  parked=next;$('stage').textContent=next?pad(current+1)+' / '+pad(list.length):'—'
 }
 function animate(t){
  requestAnimationFrame(animate);
- if(document.hidden||t-last<32)return;
- const dt=Math.min(.05,(t-last)/1000);last=t;
- if(!reduce.matches && conditions && ['rain','snow','storm'].includes(conditions.type)&&world.getBoundingClientRect().bottom>0)shower(dt);
+ if(document.hidden)return;
+ if(!last)last=t;
+ const dt=Math.min(.05,(t-last)/1000);
+ if(dt<0.008)return;
+ last=t;
+ if(world.getBoundingClientRect().bottom>0){
+  renderDriveFrame(t,dt);
+  if(!reduce.matches&&conditions&&['rain','snow','storm'].includes(conditions.type))shower(dt);
+ }
 }
 requestAnimationFrame(animate);
 function priceColor(t) {
-  const stops = [[79,224,176],[255,176,59],[255,107,91]];
+  const stops = [[77,230,181],[255,176,59],[255,107,91]];
   const x = Math.max(0, Math.min(1, t)) * 2, i = Math.min(1, Math.floor(x)), f = x - i;
   const c = stops[i].map((v, k) => Math.round(v + (stops[i+1][k] - v) * f));
   return `rgb(${c.join(',')})`;
@@ -654,7 +675,6 @@ function renderSpread(list) {
   if (priced.length < 2) return '';
   const ps = priced.map(x => x.p);
   const min = Math.min(...ps), max = Math.max(...ps);
-  const avg = ps.reduce((a, b) => a + b, 0) / ps.length;
   const span = Math.max(max - min, 0.001);
   // group stations that charge the same price
   const groups = [];
@@ -695,7 +715,6 @@ function focusRow(i) {
   el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
 }
 
-
 function stationRow(s,i){
  const valid=s.isOpen&&num(s.e10);
  const previous=st.prevPrices[s.id], delta=valid&&previous?Math.round((s.e10-previous)*1000)/10:0;
@@ -734,7 +753,6 @@ document.addEventListener('touchend', () => {
   ptr_startY = 0; ptr_pulling = false;
 }, { passive: true });
 
-
 function render(){
  $('nav').innerHTML=(st.key?'<button class="reload" onclick="load()" aria-label="Aktualisieren"><i></i>↻ Laden</button>':'');
  updateRing();
@@ -757,7 +775,6 @@ function render(){
 }
 function radius(r){st.radius=r;lsSet(LS.radius,r);list=[];load()}
 function selectStation(i,scroll=false){
-
  $('saving').textContent='';
  if(!list.length){drive();$('info').textContent=st.loading?'Suche …':!st.key?'Gib deinen API-Key ein.':'Keine offene Station mit E10-Preis.';return}
  current=(i+list.length)%list.length;
@@ -765,7 +782,7 @@ function selectStation(i,scroll=false){
  drive();
  const saving=(list.reduce((sum,x)=>sum+x.e10,0)/list.length-s.e10)*CAR.tank;
  if(saving>=.5)$('saving').textContent='44 L kosten hier '+de(saving,2)+' € weniger als im Schnitt.';
- $('info').innerHTML=`<div class="pick"><div class="rank">Super E10 · ${delta?'+'+de(delta,1)+' ct/L':'Bestpreis'}</div>
+ $('info').innerHTML=`<div class="pick"><div class="rank${delta?'':' is-best'}">Super E10 · ${delta?'+'+de(delta,1)+' ct/L':'Bestpreis'}</div>
  <div class="price">${p.slice(0,-1)}<sup>${p.slice(-1)}</sup><small>€/L</small></div>
  <h1>${escapeHtml(s.brand||s.name)}</h1><p class="sub">${escapeHtml([s.street,s.houseNumber,s.place].filter(Boolean).join(' '))} · ${de(s.dist,1)} km</p>
  <a class="route" href="${mapsUrl(s)}" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21.8 2.2 14 22l-3.1-8.9L2 10Z"/></svg>Route starten</a></div>`;
