@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./nb3.css?v=nb3-1">
+  <link rel="stylesheet" href="./nb3.css?v=nb3-4">
 </head>
 <body><div id="ptr"><span id="ptr-text">Ziehen</span></div><main>
 <header><div class="logo"><i></i>TANK<span>Mokka 2025</span><em class="plate-tag" aria-hidden="true"><b>D</b>H · ML 431</em></div>
@@ -22,7 +22,6 @@
 <div class="scene">
   <img class="poster" src="nb3/drive-hml431-night.webp" alt="Schwarzer Opel Mokka 2025 H ML 431 unterwegs">
   <img class="poster sunlit" data-day="nb3/drive-hml431-day.webp" alt="">
-  <canvas id="drive-canvas" aria-hidden="true"></canvas>
   <canvas id="rain" aria-hidden="true"></canvas>
 </div>
 <div id="info" aria-live="polite"></div>
@@ -247,269 +246,11 @@ $('sound').onclick=()=>{
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)mute()});
 
-let parked=null,boostUntil=0;
-const world=$('world'),sceneEl=document.querySelector('.scene');
-const driveCanvas=$('drive-canvas'),dctx=driveCanvas.getContext('2d');
-const rain=$('rain'),ctx=rain.getContext('2d');
+let parked=null;
+const world=$('world'),rain=$('rain'),ctx=rain.getContext('2d');
 const random=randomSource(562);
 let last=0;
 const drops=Array.from({length:280},()=>({x:random(),y:random(),z:random()}));
-
-/* ── 60fps Real-Road Multi-Layer Driving Engine ──── */
-const VW=1672,VH=941,LOOP_T=1360,OVERLAP=VW-LOOP_T;
-let roadN=null,carN=null,roadD=null,carD=null,tilesN=null,tilesD=null,dayReady=false,dayLoading=false;
-let targetDay=0,dayBlend=0,dayFrom=0,daySwitchAt=0,hasDayInit=false,skyOff=0,midOff=0,roadOff=0,wheelAngle=0;
-const sprayRand=randomSource(431);
-const sprays=Array.from({length:110},(_,i)=>({
-  hub:i%3, x:0, y:0, vx:0, vy:0, life:sprayRand(), max:0.22+sprayRand()*0.26, size:1.2+sprayRand()*2.2
-}));
-function resetSpray(p){
-  const hubs=[[638,708],[1012,726],[1412,663]],h=hubs[p.hub];
-  p.x=h[0]+(sprayRand()-.2)*18;
-  p.y=h[1]-sprayRand()*14;
-  p.vx=460+sprayRand()*420;
-  p.vy=-10-sprayRand()*38;
-  p.life=0;
-  p.max=0.18+sprayRand()*0.26;
-}
-sprays.forEach(resetSpray);
-
-function mkCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
-function featherH(img,sx,sy,sw,sh,dw,dh,fadeTop,fadeBot){
-  const c=mkCanvas(LOOP_T,dh),g=c.getContext('2d');
-  g.drawImage(img,sx,sy,LOOP_T,sh,0,0,LOOP_T,dh);
-  const strip=mkCanvas(OVERLAP,dh),sg=strip.getContext('2d');
-  sg.drawImage(img,sx+LOOP_T,sy,OVERLAP,sh,0,0,OVERLAP,dh);
-  sg.globalCompositeOperation='destination-in';
-  const hg=sg.createLinearGradient(0,0,OVERLAP,0);
-  hg.addColorStop(0,'rgba(0,0,0,1)');hg.addColorStop(1,'rgba(0,0,0,0)');
-  sg.fillStyle=hg;sg.fillRect(0,0,OVERLAP,dh);
-  g.drawImage(strip,0,0);
-  if(fadeTop>0||fadeBot>0){
-    g.globalCompositeOperation='destination-in';
-    const vg=g.createLinearGradient(0,0,0,dh);
-    if(fadeTop>0){vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(fadeTop/dh,'rgba(0,0,0,1)');}
-    else vg.addColorStop(0,'rgba(0,0,0,1)');
-    if(fadeBot>0){vg.addColorStop(1-fadeBot/dh,'rgba(0,0,0,1)');vg.addColorStop(1,'rgba(0,0,0,0)');}
-    else vg.addColorStop(1,'rgba(0,0,0,1)');
-    g.fillStyle=vg;sg.fillRect(0,0,LOOP_T,dh);
-  }
-  return c;
-}
-function buildRoadTiles(img){
-  const sky=mkCanvas(VW*2,360),sg=sky.getContext('2d');
-  sg.drawImage(img,0,0,VW,360,0,0,VW,360);
-  sg.save();sg.translate(VW*2,0);sg.scale(-1,1);
-  sg.drawImage(img,0,0,VW,360,0,0,VW,360);sg.restore();
-  const mid=featherH(img,0,275,VW,215,LOOP_T,215,48,0);
-  const road=featherH(img,0,451,VW,490,LOOP_T,490,32,0);
-  return {sky,mid,road};
-}
-function loadAsset(src,cb){
-  const im=new Image();im.decoding='async';
-  im.onload=()=>cb(im);im.src=src;
-}
-function initNightAssets(){
-  loadAsset('nb3/road-empty-night.webp',im=>{roadN=im;tilesN=buildRoadTiles(im);checkDriveReady();});
-  loadAsset('nb3/mokka-car-night.webp',im=>{carN=im;checkDriveReady();});
-}
-function onDayDecoded(){
-  dayReady=Boolean(roadD&&carD);
-  if(dayReady&&!hasDayInit&&targetDay===1){
-    dayBlend=1;dayFrom=1;hasDayInit=true;
-    renderDriveFrame(performance.now(),0.016);
-  }
-}
-function loadDayAssets(){
-  if(dayLoading||dayReady)return;
-  dayLoading=true;
-  loadAsset('nb3/road-empty-day.webp',im=>{roadD=im;tilesD=buildRoadTiles(im);onDayDecoded();});
-  loadAsset('nb3/mokka-car-day.webp',im=>{carD=im;onDayDecoded();});
-}
-function checkDriveReady(){
-  if(tilesN&&carN&&!reduce.matches){
-    driveCanvas.classList.add('live');
-    renderDriveFrame(performance.now(),0.016);
-  }
-}
-initNightAssets();
-
-function drawTiled(c,y,off,loopW){
-  const x=((off%loopW)+loopW)%loopW;
-  dctx.drawImage(c,x-loopW,y);
-  dctx.drawImage(c,x,y);
-  if(x+loopW<VW)dctx.drawImage(c,x+loopW,y);
-}
-function drawRoadSet(t,alpha){
-  if(!t||alpha<=0.01)return;
-  dctx.save();
-  dctx.globalAlpha=alpha;
-  drawTiled(t.sky,0,skyOff,VW*2);
-  drawTiled(t.mid,275,midOff,LOOP_T);
-  drawTiled(t.road,451,roadOff,LOOP_T);
-  dctx.restore();
-}
-function drawWheelGlint(cx,cy,rx,ry,ang,strength){
-  dctx.save();
-  dctx.beginPath();dctx.ellipse(cx,cy,rx,ry,0,0,tau);dctx.clip();
-  dctx.translate(cx,cy);dctx.scale(1,ry/rx);dctx.rotate(ang);
-  for(let i=0;i<5;i++){
-    dctx.rotate(tau/5);
-    const g=dctx.createLinearGradient(0,0,rx,0);
-    g.addColorStop(0.18,'rgba(255,255,255,0)');
-    g.addColorStop(0.58,`rgba(218,232,255,${strength})`);
-    g.addColorStop(0.95,'rgba(255,255,255,0)');
-    dctx.fillStyle=g;
-    dctx.beginPath();dctx.moveTo(0,0);dctx.arc(0,0,rx,-0.16,0.16);dctx.closePath();dctx.fill();
-  }
-  dctx.restore();
-}
-function renderDriveFrame(tMs,dt){
-  if(!tilesN||!carN||reduce.matches)return;
-  const tSec=tMs*0.001;
-  const boostLeft=Math.max(0,boostUntil-tMs);
-  const boostRatio=boostLeft>0?Math.pow(boostLeft/1400,0.65):0;
-  const v=1+1.35*boostRatio;
-
-  if(dayReady){
-    if(!hasDayInit){dayBlend=targetDay;dayFrom=targetDay;hasDayInit=true;}
-    else if(dayBlend!==targetDay){
-      const p=Math.min(1,Math.max(0,(tMs-daySwitchAt)/900));
-      dayBlend=dayFrom+(targetDay-dayFrom)*p;
-    }
-  }
-  skyOff=(skyOff+14*v*dt)%(VW*2);
-  midOff=(midOff+210*v*dt)%LOOP_T;
-  roadOff=(roadOff+560*v*dt)%LOOP_T;
-  wheelAngle-=9.5*v*dt;
-
-  const cw=driveCanvas.width,ch=driveCanvas.height;
-  if(!cw||!ch)return;
-  const scale=Math.max(cw/VW,ch/VH);
-  const mobile=window.innerWidth<=760;
-  const px=mobile?0.66:0.61,py=0.52;
-  const offX=(cw-VW*scale)*px,offY=(ch-VH*scale)*py;
-
-  dctx.clearRect(0,0,cw,ch);
-  dctx.save();
-  dctx.translate(offX,offY);
-  dctx.scale(scale,scale);
-
-  // 1. 3-band parallax seamless road & mountain scenery (always alpha=1 so poster never ghosts through)
-  const useDay=dayReady&&dayBlend>0.01;
-  if(!useDay){
-    drawRoadSet(tilesN,1);
-  }else if(dayBlend>=0.99){
-    drawRoadSet(tilesD,1);
-  }else{
-    drawRoadSet(tilesN,1);
-    drawRoadSet(tilesD,dayBlend);
-  }
-
-  // 2. Subtle asphalt micro-streaks moving along road perspective for high-speed feel
-  const roadStreakAlpha=(0.075+0.05*boostRatio)*(1-dayBlend*0.45);
-  dctx.save();
-  dctx.beginPath();dctx.rect(0,485,VW,VH-485);dctx.clip();
-  for(let i=0;i<14;i++){
-    const period=1800,laneT=((roadOff*1.45+i*235)%period)/period;
-    const sx=-240+laneT*(VW+480);
-    const sy=530+((i*67)%390)-laneT*52;
-    const len=110+(i%4)*55+boostRatio*90;
-    const g=dctx.createLinearGradient(sx,sy,sx+len,sy-len*0.075);
-    g.addColorStop(0,'rgba(255,255,255,0)');
-    g.addColorStop(0.5,i%3===0?`rgba(255,152,72,${roadStreakAlpha*1.45})`:`rgba(210,230,255,${roadStreakAlpha})`);
-    g.addColorStop(1,'rgba(255,255,255,0)');
-    dctx.strokeStyle=g;dctx.lineWidth=1.4+(i%3)*0.7;
-    dctx.beginPath();dctx.moveTo(sx,sy);dctx.lineTo(sx+len,sy-len*0.075);dctx.stroke();
-  }
-  dctx.restore();
-
-  // 3. LED headlight projection pool ahead of bumper (night / overcast)
-  const nightVis=1-dayBlend*0.92;
-  if(nightVis>0.05){
-    dctx.save();
-    dctx.globalCompositeOperation='screen';
-    const hg=dctx.createRadialGradient(420,665,24,335,695,380);
-    hg.addColorStop(0,`rgba(225,240,255,${0.26*nightVis})`);
-    hg.addColorStop(0.45,`rgba(180,210,255,${0.1*nightVis})`);
-    hg.addColorStop(1,'rgba(0,0,0,0)');
-    dctx.fillStyle=hg;
-    dctx.beginPath();dctx.ellipse(335,695,380,96,-0.07,0,tau);dctx.fill();
-    dctx.restore();
-  }
-
-  // 4. Grounded contact shadow beneath wheels
-  const bump=Math.sin(tSec*7.2)*1.35+Math.sin(tSec*12.9)*0.6;
-  const pitch=Math.sin(tSec*5.1)*0.002-boostRatio*0.0024;
-  const surgeX=-boostRatio*16;
-  dctx.save();
-  dctx.translate(surgeX,0);
-  const sg=dctx.createRadialGradient(970,694,40,970,694,460);
-  sg.addColorStop(0,`rgba(2,4,8,${0.66+0.12*dayBlend})`);
-  sg.addColorStop(0.62,`rgba(2,4,8,${0.32+0.1*dayBlend})`);
-  sg.addColorStop(1,'rgba(2,4,8,0)');
-  dctx.fillStyle=sg;
-  dctx.beginPath();dctx.ellipse(970,696,470,68,-0.04,0,tau);dctx.fill();
-  dctx.restore();
-
-  // 5. Nano Banana 3 Mokka cutout (with photo-baked H ML 431 plate) + spinning alloy glints
-  dctx.save();
-  dctx.translate(980+surgeX,550+bump);
-  dctx.rotate(pitch);
-  dctx.translate(-980,-550);
-  if(useDay){
-    if(dayBlend>=0.99){
-      dctx.drawImage(carD,0,0,VW,VH);
-    }else{
-      dctx.drawImage(carN,0,0,VW,VH);
-      dctx.globalAlpha=dayBlend;dctx.drawImage(carD,0,0,VW,VH);
-      dctx.globalAlpha=1;
-    }
-  }else{
-    dctx.drawImage(carN,0,0,VW,VH);
-  }
-  const glintStr=0.14+0.12*boostRatio;
-  dctx.globalCompositeOperation='lighter';
-  drawWheelGlint(1012,609,86,108,wheelAngle,glintStr);
-  drawWheelGlint(1406,567,64,84,wheelAngle*1.06,glintStr*0.9);
-  dctx.restore();
-
-  // 6. Fine misty tire water spray streaks (active at night or during live rain/storm)
-  const wet=Math.max(1-dayBlend*0.92,(conditions&&['rain','storm'].includes(conditions.type))?0.92:0);
-  if(wet>0.12){
-    dctx.save();
-    for(const p of sprays){
-      p.life+=dt;
-      if(p.life>=p.max)resetSpray(p);
-      const frac=p.life/p.max;
-      const pxPos=p.x+surgeX+p.vx*v*p.life;
-      const pyPos=p.y+p.vy*p.life+18*frac*frac;
-      const a=(1-frac)*0.16*wet*(1+0.35*boostRatio);
-      dctx.fillStyle=`rgba(218,232,248,${a})`;
-      dctx.beginPath();
-      dctx.ellipse(pxPos,pyPos,p.size*(4+frac*5.5),p.size*0.36,-0.07,0,tau);
-      dctx.fill();
-    }
-    dctx.restore();
-  }
-
-  // 7. Passing highway streetlight gloss sweep above bumper (keeps H ML 431 plate razor-sharp)
-  const sweepPhase=(tSec%3.6)/3.6;
-  if(sweepPhase<0.45&&nightVis>0.1){
-    const sx=-300+(sweepPhase/0.45)*(VW+600);
-    dctx.save();
-    dctx.beginPath();dctx.rect(0,0,VW,505);dctx.clip();
-    dctx.globalCompositeOperation='soft-light';
-    const lg=dctx.createLinearGradient(sx-120,0,sx+120,505);
-    lg.addColorStop(0,'rgba(255,205,145,0)');
-    lg.addColorStop(0.5,`rgba(255,214,162,${0.13*nightVis})`);
-    lg.addColorStop(1,'rgba(255,205,145,0)');
-    dctx.fillStyle=lg;dctx.fillRect(0,0,VW,505);
-    dctx.restore();
-  }
-
-  dctx.restore();
-}
 
 const weatherInterval=15*60*1000;
 let locationKey='',weatherAt=0,request=null,conditions=null,weatherPlace='';
@@ -524,18 +265,15 @@ function weatherType(code){
  if(code===2)return ['cloud','Wolkig'];
  return ['clear',code===1?'Leicht bewölkt':'Klar'];
 }
+let weatherInit=false;
 function paintWeather(data){
  const [type,description]=weatherType(data.weather_code);
  conditions={type,wind:Math.min(1,(data.wind_speed_10m||0)/55),
    density:Math.min(1,.17+(data.precipitation||0)*.35+(type==='storm'?.5:0))};
- const day=!!data.is_day,nextDay=day?1:0;
- if(nextDay!==targetDay){
-   dayFrom=dayBlend;targetDay=nextDay;daySwitchAt=performance.now();
- }
- if(!hasDayInit&&nextDay===0)hasDayInit=true;
+ const day=!!data.is_day;
+ if(weatherInit)document.querySelector('.scene').classList.add('fade');
+ weatherInit=true;
  if(day){
-   loadDayAssets();
-   if(dayReady&&!hasDayInit){dayBlend=1;dayFrom=1;hasDayInit=true;renderDriveFrame(performance.now(),0.016);}
    document.querySelectorAll('img[data-day]').forEach(img=>{
      if(!img.hasAttribute('src')){
        img.onload=()=>img.classList.add('ready');
@@ -558,7 +296,7 @@ async function weatherFor(pos,place){
  if(key===locationKey&&(request||Date.now()-weatherAt<weatherInterval))return;
  request?.abort();
  if(key!==locationKey){
-   conditions=null;weatherAt=0;targetDay=0;world.dataset.sky='';world.style.removeProperty('--cloud');world.classList.remove('day');
+   conditions=null;weatherAt=0;world.dataset.sky='';world.style.removeProperty('--cloud');world.classList.remove('day');
    ctx.clearRect(0,0,rain.width,rain.height);
    $('weather').textContent='Wetter …';$('weather').title=place
  }
@@ -578,7 +316,7 @@ async function weatherFor(pos,place){
    if(conditions&&Date.now()-weatherAt<3600000){
      $('weather').textContent=$('weather').textContent.split(' · alt')[0]+' · alt';
    }else{
-     conditions=null;targetDay=0;world.dataset.sky='';world.style.removeProperty('--cloud');world.classList.remove('day');
+     conditions=null;world.dataset.sky='';world.style.removeProperty('--cloud');world.classList.remove('day');
      ctx.clearRect(0,0,rain.width,rain.height);
      $('weather').textContent='Wetter offline';$('weather').title=place
    }
@@ -594,15 +332,9 @@ function refreshWeather(){
 setInterval(refreshWeather,60000);
 document.addEventListener('visibilitychange',refreshWeather);
 new ResizeObserver(()=>{
- const dpr=Math.min(window.devicePixelRatio||1,2);
- driveCanvas.width=Math.max(1,Math.round(sceneEl.clientWidth*dpr));
- driveCanvas.height=Math.max(1,Math.round(sceneEl.clientHeight*dpr));
  rain.width=rain.clientWidth*1.5;rain.height=rain.clientHeight*1.5;
-}).observe(sceneEl);
-reduce.addEventListener('change',()=>{
- ctx.clearRect(0,0,rain.width,rain.height);
- driveCanvas.classList.toggle('live',!reduce.matches&&Boolean(tilesN&&carN));
-});
+}).observe(rain);
+reduce.addEventListener('change',()=>ctx.clearRect(0,0,rain.width,rain.height));
 function shower(dt){
  const w=rain.width,h=rain.height,fast=world.classList.contains('driving');
  ctx.clearRect(0,0,w,h);
@@ -645,22 +377,14 @@ function startDrive(){
 startDrive();
 function drive(){
  const next=list[current];
- if(next&&parked&&parked.id!==next.id&&!reduce.matches){
-  startDrive();boostUntil=performance.now()+1400;rev();
- }
+ if(next&&parked&&parked.id!==next.id&&!reduce.matches)rev();
  parked=next;$('stage').textContent=next?pad(current+1)+' / '+pad(list.length):'—'
 }
 function animate(t){
  requestAnimationFrame(animate);
- if(document.hidden)return;
- if(!last)last=t;
- const dt=Math.min(.05,(t-last)/1000);
- if(dt<0.008)return;
- last=t;
- if(world.getBoundingClientRect().bottom>0){
-  renderDriveFrame(t,dt);
-  if(!reduce.matches&&conditions&&['rain','snow','storm'].includes(conditions.type))shower(dt);
- }
+ if(document.hidden||t-last<32)return;
+ const dt=Math.min(.05,(t-last)/1000);last=t;
+ if(!reduce.matches&&conditions&&['rain','snow','storm'].includes(conditions.type)&&world.getBoundingClientRect().bottom>0)shower(dt);
 }
 requestAnimationFrame(animate);
 function priceColor(t) {
