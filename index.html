@@ -1,5 +1,5 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Tank · Mokka 2025</title>
-<meta name="theme-color" content="#101618">
+<meta name="theme-color" content="#0e0e0f">
   <link rel="icon" href="./mokka.svg" type="image/svg+xml">
   <link rel="icon" href="./mokka-192.png" type="image/png">
   <link rel="manifest" href="./manifest.json">
@@ -9,7 +9,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Tank">
   <link rel="preload" href="typefaces/barlow-semi-condensed.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="touring.css?v=radius">
+  <link rel="stylesheet" href="touring.css?v=eclipse">
+  <link rel="stylesheet" href="eclipse.css?v=2">
 </head>
 <body>
 <div id="ptr"><span id="ptr-text">Ziehen</span></div>
@@ -87,9 +88,8 @@
  <div class="card-head"><h2>Preisverlauf</h2></div>
  <div id="trend"></div>
 </section>
-</section>
 <dialog id="weatherDialog"><button class="close" aria-label="Schließen" onclick="this.parentNode.close()">×</button><h2>Wetter</h2><div id="hours"></div></dialog>
-<footer><a href="./klassik.html">Klassik · LED & Tankanzeige</a><a href="https://creativecommons.tankerkoenig.de/" target="_blank" rel="noopener">Tankerkönig</a><a href="https://open-meteo.com/" target="_blank" rel="noopener">Wetter · Open-Meteo</a></footer></div></main>
+<footer><span class="signature" aria-hidden="true">TANK <i></i> Mokka</span><a href="./klassik.html">Klassik · LED & Tankanzeige</a><a href="https://creativecommons.tankerkoenig.de/" target="_blank" rel="noopener">Tankerkönig</a><a href="https://open-meteo.com/" target="_blank" rel="noopener">Wetter · Open-Meteo</a></footer></div></main>
 <script>
 const LS = { key:'t_key', radius:'t_radius', cache:'t_cache', gps:'t_gps', loc:'t_loc' };
 const FALLBACK = { lat: 52.3759, lng: 9.7320, city: 'Hannover' };
@@ -514,7 +514,7 @@ function animate(t){
 }
 requestAnimationFrame(animate);
 function priceColor(t) {
-  const stops = [[167,239,211],[238,183,123],[233,145,118]];
+  const stops = [[184,215,194],[236,201,156],[222,162,136]];
   const x = Math.max(0, Math.min(1, t)) * 2, i = Math.min(1, Math.floor(x)), f = x - i;
   const c = stops[i].map((v, k) => Math.round(v + (stops[i+1][k] - v) * f));
   return `rgb(${c.join(',')})`;
@@ -735,7 +735,7 @@ function budget(n,save=true){
  document.querySelectorAll('[data-val]').forEach(b=>b.classList.toggle('on',+b.dataset.val===(cost===limit?0:cost)));
 }
 </script>
-<script src="companion.js?v=radius"></script>
+<script src="companion.js?v=eclipse"></script>
 <script>
 /* ── Live clock, auto-refresh & boot ─────────────── */
 setInterval(() => {
