@@ -1,5 +1,5 @@
 // Local preferences and observations. No keys or coordinates are sent to map providers until a route is opened.
-let area='',forecast=null,favOnly=false,archive=[],tripKey='',volume=0;
+let area='',forecast=null,favOnly=false,archive=[],volume=0;
 function rollPrice(previous,price){
  const node=document.querySelector('.price');
  const start=performance.now(),from=Number(previous.replace(',','.')),to=Number(price.replace(',','.'));
@@ -17,7 +17,7 @@ const favorites=new Set(lsJson('t_favorites',[]));
 const stamp=d=>new Date(d).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const money=n=>de(n,2)+' €';
 function clearArea(){
- area='';st.stations=[];st.updated=null;st.prevPrices={};current=0;list=[];tripKey='';
+ area='';st.stations=[];st.updated=null;st.prevPrices={};current=0;list=[];
 }
 function bindArea(pos,saved){
  const key=[st.useGps?'gps':'city',Number(pos.lat).toFixed(3),Number(pos.lng).toFixed(3),st.radius].join('/');
@@ -72,28 +72,36 @@ $('maps').onchange=()=>{
  if(selected)document.querySelector('.route').href=mapsUrl(selected);
  sortedStations().forEach((s,i)=>{const a=$('row-'+i)?.querySelector('.map');if(a)a.href=mapsUrl(s)});
 };
-function updateTrip(litres){
- volume=litres;
- const best=list[0],selected=list[current];
- // Compare the cheapest with the selected station, or the nearest if the best is already selected.
- const other=selected.e10>best.e10?selected:list.reduce((a,b)=>a.dist<b.dist?a:b);
- const key=other.id+'|'+best.id;
- if(key!==tripKey){
-   tripKey=key;
-   $('extraKm').value=Math.max(0,2*(best.dist-other.dist)).toFixed(1);
+// Detour check without input: compare every open station with the nearest one.
+// Extra distance = there and back, straight line × ROAD as a road estimate.
+let spend=0;
+function updateTrip(litres,euros=spend){
+ volume=litres;spend=euros;
+ const open=list.filter(s=>s.isOpen&&num(s.e10));
+ const near=open.length>1&&open.reduce((a,b)=>b.dist<a.dist?b:a);
+ const cheap=near&&open.reduce((a,b)=>b.e10<a.e10||b.e10===a.e10&&b.dist<a.dist?b:a);
+ $('extra').hidden=!near||cheap.e10>=near.e10;
+ if($('extra').hidden)return;
+ const km=s=>Math.max(0,2*(s.dist-near.dist)*ROAD),drive=s=>km(s)*CAR.consumption/100*s.e10;
+ const net=s=>litres*(near.e10-s.e10)-drive(s);
+ const best=open.reduce((a,b)=>net(b)>net(a)?b:a,near),go=best!==near&&net(best)>=.1;
+ const name=s=>escapeHtml(s.brand||s.name),ct=s=>de((near.e10-s.e10)*100,1)+' ct';
+ const eur=n=>de(n,Number.isInteger(n)?0:2)+' €';
+ const tank=full?'vollmachst':'für '+eur(Math.round(euros*100)/100)+' tankst';
+ // Smallest fill-up (in euros) where the saving covers the detour.
+ const from=s=>{const l=drive(s)/(near.e10-s.e10);return l>CAR.tank?'Lohnt sich nicht mal beim Volltank.':'Lohnt sich ab ca. '+de(Math.ceil(l*s.e10),0)+' € Tanken.'};
+ const where=st.useGps&&st.gpsPos?'ab deinem Standort':'ab '+escapeHtml(st.ipLoc?.city||'Ortsmitte');
+ let html;
+ if(go){
+  html=`<div class="verdict good"><i>✓</i><div><b>Ja, fahr zu ${name(best)}</b><small>Du sparst ${money(net(best))}, wenn du ${tank}</small></div></div>
+  <p>${ct(best)} billiger als ${name(near)}, nur ${de(km(best),1)} km Umweg. ${from(best)}</p>`
+  +(list[current]===best?'':`<button class="action" onclick="selectStation(${list.indexOf(best)},true)">${name(best)} anzeigen →</button>`);
+ }else{
+  html=`<div class="verdict bad"><i>✕</i><div><b>Nein, tank bei ${name(near)}</b><small>${de(near.dist,1)} km entfernt</small></div></div>
+  <p>${name(cheap)} ist ${ct(cheap)} billiger, aber wenn du ${tank}, kostet der Umweg (${de(km(cheap),1)} km) mehr, als du sparst. ${from(cheap)}</p>`;
  }
- $('extra').hidden=other.e10===best.e10;
- const km=$('extraKm').valueAsNumber;
- const label=s=>(s.brand||s.name)+' ('+de(s.dist,1)+' km)';
- $('tripNote').textContent=label(best)+' statt '+label(other)+' · Vorschlag aus Hin- und Rückweg per Luftlinie. Fahrstrecke anpassen.';
- if(!Number.isFinite(km)||km<0||km>999){$('net').textContent='–';$('math').textContent='Bitte 0 bis 999 km angeben.';return}
- const saving=litres*(other.e10-best.e10),fuel=km*CAR.consumption/100*best.e10;
- const net=Math.round(saving*100)-Math.round(fuel*100);
- $('net').textContent=money(Math.abs(net)/100)+(net<0?' Mehrkosten':' gespart');
- $('net').className=net<0?'up':'down';
- $('math').textContent=de(litres,1)+' L · '+money(saving)+' Preisvorteil − '+money(fuel)+' Spritkosten';
+ $('trip').innerHTML=html+`<small class="hint">Hin und zurück ${where}, Straßen-km geschätzt · Mokka 7,0 L/100 km</small>`;
 }
-$('extraKm').oninput=()=>updateTrip(volume);
 const week=7*86400000;
 function recordHistory(){
  const now=Date.now(),samples=lsJson('t_history',[]).filter(([time])=>time>=now-week);

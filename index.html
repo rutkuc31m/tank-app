@@ -80,9 +80,7 @@
 </section>
 <section id="extra" hidden>
  <h2>Lohnt sich der Umweg?</h2>
- <p id="tripNote"></p>
- <div class="tripData"><label>Extra-km gesamt <input id="extraKm" min="0" max="999" step=".1" type="number" inputmode="decimal"></label><output id="net"></output></div>
- <p id="math"></p>
+ <div id="trip"></div>
 </section>
 <section id="spread"></section>
 <section id="history" hidden>
@@ -98,6 +96,7 @@ const FALLBACK = { lat: 52.3759, lng: 9.7320, city: 'Hannover' };
 const RADII    = [3, 5, 10];
 const FUEL     = 'e10';
 const CAR      = { name: 'Opel Mokka', tank: 44, consumption: 7.0 };
+const ROAD     = 1.3; // straight-line km to road km, rough estimate
 const REFRESH_MS = 5 * 60 * 1000;
 
 /* ── Helpers ─────────────────────────────────────── */
@@ -124,7 +123,7 @@ function ago(d) {
 let st = {
   key:        lsGet(LS.key),
   radius:     parseInt(lsGet(LS.radius, '10')) || 10,
-  useGps:     lsGet(LS.gps) === '1',
+  useGps:     lsGet(LS.gps) !== '0', // GPS by default; a chosen city turns it off
   gpsPos:     null,
   ipLoc:      lsJson(LS.loc, null),
   locSearch:  { query: '', results: [], timer: null },
@@ -375,13 +374,15 @@ function gauge(litres){
  $('arc').setAttribute('stroke-dasharray',pct+' 100');
  $('calc').style.setProperty('--fill',Math.min(100,Math.max(0,pct)).toFixed(1)+'%');
 
- // Compare the same volume at both stations. Round the difference only once.
- const cheapest=list[0], price=list[current].e10;
- const extra=Math.round(litres*(Math.round(price*1000)-Math.round(cheapest.e10*1000))/10);
+ // Same volume at the cheapest station, minus the fuel for the extra way there and back.
+ const cheapest=list[0], sel=list[current], price=sel.e10;
  const best=price===cheapest.e10;
- $('best').hidden=best;
- $('difference').textContent=best?'✓ Bestpreis':extra?de(extra/100,2)+' € sparen':'< 0,01 € sparen';
- $('basis').textContent=best?'Günstigster Preis im Umkreis':'Bei '+(cheapest.brand||cheapest.name||'Station 1')+' für '+de(litres,1)+' L';
+ const way=Math.max(0,2*(cheapest.dist-sel.dist)*ROAD);
+ const net=Math.round(litres*(Math.round(price*1000)-Math.round(cheapest.e10*1000))/10-way*CAR.consumption/100*cheapest.e10*100);
+ const name=cheapest.brand||cheapest.name||'Station 1';
+ $('best').hidden=best||net<1;
+ $('difference').textContent=best?'✓ Bestpreis':net>=1?de(net/100,2)+' € sparen':'Lohnt sich nicht';
+ $('basis').textContent=best?'Günstigster Preis im Umkreis':net>=1?'Bei '+name+(way?', inkl. '+de(way,1)+' km Umweg':''):name+' ist billiger, aber der Umweg kostet mehr';
 }
 // Keep both layers mounted for the crossfade, but only decode the visible one.
 const films=Array.from(world.querySelectorAll('video'));
@@ -665,7 +666,7 @@ function budget(n,save=true){
  const p=list[current].e10,limit=CAR.tank*p,cost=full?limit:Math.min(limit,st.euros);
  $('cash').textContent=de(cost,Number.isInteger(cost)?0:2)+' €';
  gauge(cost/p);
- updateTrip(cost/p);
+ updateTrip(cost/p,cost);
  $('amount').max=Math.ceil(limit);$('amount').value=Math.round(cost);
  $('amount').style.setProperty('--progress',100*($('amount').value-5)/($('amount').max-5)+'%');
 

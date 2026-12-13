@@ -269,9 +269,9 @@ footer a:hover,.register:hover{text-decoration:underline}
 #resume-film svg{width:22px;fill:currentColor}
 @media(max-width:760px){#resume-film{top:10px;left:var(--gutter);right:auto;margin:0}}
 
-.tools,.metrics,.month,.expense,.forecast,.tripData{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tools,.metrics,.month,.expense,.forecast{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .tools{margin:0 0 10px;font-size:14px;color:var(--steel)}
-.tools select,dialog input,#extraKm{font:inherit;color:white;background:#20282e;border:1px solid #ffffff36;border-radius:9px;padding:10px;min-height:44px}
+.tools select,dialog input{font:inherit;color:white;background:#20282e;border:1px solid #ffffff36;border-radius:9px;padding:10px;min-height:44px}
 .tools select{margin-left:4px;cursor:pointer}
 #onlyFav,.star,.close,.month button{min-height:44px}
 .star,.close,.month button{min-width:44px;font-size:24px;color:var(--steel)}
@@ -290,10 +290,7 @@ footer a:hover,.register:hover{text-decoration:underline}
 #extra{padding-top:22px}
 #extra p,#trend p,#expenses small,.forecast small,#hours small{color:var(--steel);font-size:14px}
 #extra p,#trend p{margin:8px 0}
-#extraKm{font-size:16px;width:90px}
-#net,.metrics b{font:600 25px var(--display)}
-#net{text-align:right}
-.tripData{margin:16px 0}
+.metrics b{font:600 25px var(--display)}
 .metrics{margin:10px 0}
 .gold{padding:10px 15px;min-height:44px;background:var(--hot);color:#171717;border-radius:10px;font-weight:600}
 .month{background:#242d34;border-radius:10px}
@@ -317,9 +314,6 @@ dialog input{margin:5px 0 14px;min-width:0;font-size:16px}
  .costbar{left:39px;width:calc((100% - 112px)*var(--percent))}
  .tools,.tools select{font-size:13px}
  .tools select{padding-inline:7px}
- #net{font-size:20px}
- .tripData label{font-size:13px}
- #extraKm{width:72px;margin-left:4px}
  #extra p,.forecast small,#expenses small{font-size:13px}
  .card-head h2{font-size:25px}
  .metrics{font-size:13px}
@@ -356,3 +350,12 @@ dialog input{margin:5px 0 14px;min-width:0;font-size:16px}
 .day.region b{color:#c3cacd;font-size:19px}
 #trend .credit{display:block;margin-top:12px;color:#c3cacd;font-size:12px}
 #trend .credit a{text-decoration:underline}
+/* Lohnt sich der Umweg? */
+.verdict{display:flex;gap:14px;align-items:center;background:#2f363d;border-radius:14px;padding:16px;margin-top:12px;color:#fff}
+.verdict i{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;font:600 24px var(--display);font-style:normal;color:#13191c}
+.verdict.good i{background:#8fe3bf}.verdict.bad i{background:#ff9a85}
+.verdict b{font:600 22px/1.15 var(--display);display:block}.verdict small{color:#c3cacd;font-size:15px}
+.verdict.good small{color:#8fe3bf;font-weight:600}
+#trip p{color:#dfe4e5!important;font-size:16px!important;margin:12px 0!important}
+#trip .action{margin:4px 0 8px}
+#trip .hint{display:block;color:#aab3b6;font-size:12px}
