@@ -1,6 +1,6 @@
 // Cache only public app resources. Exclude API requests, map links and video byte ranges.
 const shell='mokka-shell-v1';
-const files=['./','./touring.css?v=eclipse','./eclipse.css?v=2','./companion.js?v=eclipse','./manifest.json','./typefaces/barlow-semi-condensed.woff2',
+const files=['./','./touring.css?v=eclipse','./eclipse.css?v=2','./companion.js?v=2','./manifest.json','./typefaces/barlow-semi-condensed.woff2',
  './mokka.svg','./mokka-180.png','./mokka-192.png','./mokka-512.png',
  './mokka-2025/mokka-drive-night-poster.webp','./mokka-2025/mokka-drive-day-poster.webp'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(shell).then(cache=>cache.addAll(files))));
