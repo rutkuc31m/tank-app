@@ -137,13 +137,41 @@ let st = {
 };
 
 /* ── Sort + Cheapest ─────────────────────────────── */
-function sortedStations() {
+function allStations() {
   return st.stations.filter(s => Number.isFinite(s.dist) && s.dist <= st.radius).sort((a, b) => {
     const priority = s => !s.isOpen ? 2 : num(s[FUEL]) ? 0 : 1;
     if (priority(a) !== priority(b)) return priority(a) - priority(b);
     const pa = num(a[FUEL]) || 9999, pb = num(b[FUEL]) || 9999;
     return pa !== pb ? pa - pb : (a.dist || 0) - (b.dist || 0);
-  }).slice(0, 12);
+  });
+}
+// The rendered rows: the best 12, plus favourites and the selected station when they rank lower.
+let shown = [];
+function sortedStations(keep) {
+  return allStations().filter((s, i) => i < 12 || favorites.has(s.id) || s.id === keep);
+}
+// Drop typos such as 1,186 instead of 1,861. The limits are relative to the median of the
+// same query, so a market-wide drop passes. In a week of Hannover data real prices stayed
+// between 0.85 (just after the noon increase) and 1.34 times the median. Keep in sync with fetch_prices.py.
+function priceLimits(prices) {
+  const p = prices.filter(x => x > 0).sort((a, b) => a - b);
+  if (p.length < 3) return () => true;
+  const m = p.length >> 1, median = p.length % 2 ? p[m] : (p[m - 1] + p[m]) / 2;
+  return x => x >= median * .7 && x <= median * 1.5;
+}
+function plausibleStations(stations) {
+  const ok = priceLimits(stations.filter(s => s.isOpen).map(s => s[FUEL]));
+  return stations.map(s => num(s[FUEL]) && !ok(s[FUEL]) ? { ...s, [FUEL]: null } : s);
+}
+function plausibleSamples(samples) {
+  return samples.map(([time, prices, ...rest]) => {
+    const ok = priceLimits(Object.values(prices));
+    return [time, Object.fromEntries(Object.entries(prices).filter(([, p]) => ok(p))), ...rest];
+  });
+}
+function kmBetween(a, b) {
+  const rad = Math.PI / 180, x = (b.lng - a.lng) * Math.cos((a.lat + b.lat) / 2 * rad), y = b.lat - a.lat;
+  return Math.hypot(x, y) * rad * 6371;
 }
 async function getIpLoc() {
   if (st.ipLoc) return { lat: st.ipLoc.lat, lng: st.ipLoc.lng };
@@ -163,7 +191,11 @@ async function getPos() {
     return new Promise(resolve => {
       navigator.geolocation.getCurrentPosition(
         p => { st.gpsAt=Date.now(); st.gpsPos = { lat: p.coords.latitude, lng: p.coords.longitude }; resolve(st.gpsPos); },
-        async () => {st.gpsPos=null;st.gpsAt=Date.now();resolve((await getIpLoc()) || FALLBACK)},
+        async e => {
+          // A single missed fix must not move the list to the IP location.
+          if (e?.code!==1 && st.gpsPos && Date.now()-st.gpsAt<900000) { resolve(st.gpsPos); return; }
+          st.gpsPos=null; st.gpsAt=Date.now(); resolve((await getIpLoc()) || FALLBACK);
+        },
         { timeout: 8000, maximumAge: 60000 }
       );
     });
@@ -210,9 +242,12 @@ async function load(locationChanged=false) {
   const version=++loadVersion;
   st.lastRequest=Date.now();
   const saved=lsJson(LS.cache,null);
-  const known=st.useGps?st.gpsPos:st.ipLoc;
-  if(known&&(!st.useGps||Date.now()-st.gpsAt<240000))bindArea(known,saved);
-  else clearArea();
+  // A plain refresh keeps the current list on screen until new prices arrive.
+  if(locationChanged||!area){
+    const known=st.useGps?st.gpsPos:st.ipLoc;
+    if(known&&(!st.useGps||Date.now()-st.gpsAt<240000))bindArea(known,saved);
+    else clearArea();
+  }
   st.loading = true; st.error = null;
   render();
   if(!navigator.onLine&&st.updated){
@@ -241,7 +276,7 @@ async function load(locationChanged=false) {
     st.stations.forEach(s => { if (num(s[FUEL])) prev[s.id] = s[FUEL]; });
     st.prevPrices = prev;
     if (st.pendingKey) { lsSet(LS.key, st.key); st.pendingKey = false; }
-    st.stations = data.stations || [];
+    st.stations = plausibleStations(data.stations || []);
     st.updated  = new Date();
     lsJsonSet(LS.cache, { area,stations: st.stations, ts: st.updated.toISOString() });
     recordHistory();
@@ -603,7 +638,7 @@ window.addEventListener('storage',e=>{
  if(saved?.area!==area||!Array.isArray(saved.stations)||Date.parse(saved.ts)<=Number(st.updated))return;
  clearTimeout(pendingTimer);
  waiting=false;
- st.stations=saved.stations;
+ st.stations=plausibleStations(saved.stations);
  st.updated=new Date(saved.ts);
  render();
 });
@@ -683,9 +718,10 @@ function render(){
  }
  $('status').innerHTML=st.error?(st.updated?'Letzter Stand '+stamp(st.updated)+' · '+(navigator.onLine?'Aktualisierung fehlgeschlagen':'Offline'):escapeHtml(st.error)):waiting?'Neue Preise nach Ablauf des Countdowns …':st.loading?'Preise werden geladen …':'<span id="upd-t">'+ago(st.updated)+'</span>';
  const old=current>0?list[current]?.id:null;
- list=st.key?sortedStations().filter(s=>s.isOpen&&num(s.e10)):[];
+ shown=st.key?sortedStations(old):[];
+ list=shown.filter(s=>s.isOpen&&num(s.e10));
  $('tabs').innerHTML=RADII.map(r=>`<button onclick="radius(${r})" aria-pressed="${r===st.radius}" class="${r===st.radius?'on':''}">${r} km</button>`).join('');
- $('rows').innerHTML=st.key?sortedStations().map(stationRow).join(''):'';
+ $('rows').innerHTML=shown.map(stationRow).join('');
  applyFavorites();
  $('spread').innerHTML=renderSpread(list);
  $('calc').hidden=$('extra').hidden=$('history').hidden=!list.length;
@@ -735,7 +771,7 @@ function budget(n,save=true){
  document.querySelectorAll('[data-val]').forEach(b=>b.classList.toggle('on',+b.dataset.val===(cost===limit?0:cost)));
 }
 </script>
-<script src="companion.js?v=eclipse"></script>
+<script src="companion.js?v=2"></script>
 <script>
 /* ── Live clock, auto-refresh & boot ─────────────── */
 setInterval(() => {

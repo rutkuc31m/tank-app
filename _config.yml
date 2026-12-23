@@ -1,0 +1,5 @@
+# GitHub Pages (Jekyll): project notes stay in the repository but not on the website.
+exclude:
+  - AGENTS.md
+  - CLAUDE.md
+  - docs

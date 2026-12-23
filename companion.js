@@ -17,14 +17,20 @@ const favorites=new Set(lsJson('t_favorites',[]));
 const stamp=d=>new Date(d).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const money=n=>de(n,2)+' €';
 function clearArea(){
- area='';st.stations=[];st.updated=null;st.prevPrices={};current=0;list=[];
+ area='';st.stations=[];st.updated=null;st.prevPrices={};current=0;list=[];shown=[];
 }
 function bindArea(pos,saved){
  const key=[st.useGps?'gps':'city',Number(pos.lat).toFixed(3),Number(pos.lng).toFixed(3),MAX_RADIUS].join('/');
  if(area===key)return;
+ // Small GPS movements keep the list; only the distances change until new prices arrive.
+ const [mode,lat,lng]=area.split('/');
+ if(mode==='gps'&&st.useGps&&st.stations.length&&kmBetween({lat:+lat,lng:+lng},pos)<=5){
+   st.stations=st.stations.map(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lng)?{...s,dist:Math.round(kmBetween(pos,s)*10)/10}:s);
+   area=key;return;
+ }
  clearArea();area=key;
  if(saved?.area===key&&Array.isArray(saved.stations)){
-   st.stations=saved.stations;st.updated=new Date(saved.ts);
+   st.stations=plausibleStations(saved.stations);st.updated=new Date(saved.ts);
  }
 }
 window.addEventListener('online',()=>{if(st.key&&!st.loading)load()});
@@ -50,17 +56,18 @@ function brandMark(s){
 function applyFavorites(){
  $('onlyFav').setAttribute('aria-pressed',favOnly);
  $('onlyFav').textContent=(favOnly?'★':'☆')+' Favoriten'+(favorites.size?' · '+favorites.size:'');
- let shown=0;
- sortedStations().forEach((s,i)=>{
+ let visible=0;
+ shown.forEach((s,i)=>{
   const row=$('row-'+i);if(!row)return;
   const fav=favorites.has(s.id),star=row.querySelector('.star');
   star.setAttribute('aria-pressed',fav);star.textContent=fav?'★':'☆';
-  row.hidden=favOnly&&!fav;if(!row.hidden)shown++;
+  row.hidden=favOnly&&!fav;if(!row.hidden)visible++;
  });
- $('noFav').hidden=!favOnly||shown>0;
+ $('noFav').hidden=!favOnly||visible>0;
+ $('noFav').textContent=favorites.size?'Keiner deiner Favoriten liegt im gewählten Umkreis.':'Hier gibt es noch keine Favoriten. Tippe auf den Stern einer Station.';
 }
 function toggleFavorite(i){
- const id=sortedStations()[i].id;
+ const id=shown[i].id;
  if(favorites.has(id))favorites.delete(id);else favorites.add(id);
  lsJsonSet('t_favorites',[...favorites]);applyFavorites();
 }
@@ -70,14 +77,16 @@ $('maps').onchange=()=>{
  lsSet('t_maps',$('maps').value);
  const selected=list[current];
  if(selected)document.querySelector('.route').href=mapsUrl(selected);
- sortedStations().forEach((s,i)=>{const a=$('row-'+i)?.querySelector('.map');if(a)a.href=mapsUrl(s)});
+ shown.forEach((s,i)=>{const a=$('row-'+i)?.querySelector('.map');if(a)a.href=mapsUrl(s)});
+ if(list.length)updateTrip(volume);
 };
 // Detour check without input: compare every open station with the nearest one.
 // Extra distance = there and back, straight line × ROAD as a road estimate.
 let spend=0;
 function updateTrip(litres,euros=spend){
  volume=litres;spend=euros;
- const open=list.filter(s=>s.isOpen&&num(s.e10));
+ // All open stations in the radius, not just the listed ones: the nearest is often not among the cheapest.
+ const open=allStations().filter(s=>s.isOpen&&num(s.e10));
  const near=open.length>1&&open.reduce((a,b)=>b.dist<a.dist?b:a);
  const cheap=near&&open.reduce((a,b)=>b.e10<a.e10||b.e10===a.e10&&b.dist<a.dist?b:a);
  $('extra').hidden=!near||cheap.e10>=near.e10;
@@ -91,14 +100,16 @@ function updateTrip(litres,euros=spend){
  // Smallest fill-up (in euros) where the saving covers the detour.
  const from=s=>{const l=drive(s)/(near.e10-s.e10);return l>CAR.tank?'Lohnt sich nicht mal beim Volltank.':'Lohnt sich ab ca. '+de(Math.ceil(l*s.e10),0)+' € Tanken.'};
  const where=st.useGps&&st.gpsPos?'ab deinem Standort':'ab '+escapeHtml(st.ipLoc?.city||'Ortsmitte');
+ // Stations outside the list have no row to jump to, so offer the route instead.
+ const link=s=>list.includes(s)?(list[current]===s?'':`<button class="action" onclick="selectStation(${list.indexOf(s)},true)">${name(s)} anzeigen →</button>`)
+  :Number.isFinite(s.lat)&&Number.isFinite(s.lng)?`<a class="action" style="display:inline-block" href="${mapsUrl(s)}" target="_blank" rel="noopener">Route zu ${name(s)} →</a>`:'';
  let html;
  if(go){
   html=`<div class="verdict good"><i>✓</i><div><b>Ja, fahr zu ${name(best)}</b><small>Du sparst ${money(net(best))}, wenn du ${tank}</small></div></div>
-  <p>${ct(best)} billiger als ${name(near)}, nur ${de(km(best),1)} km Umweg. ${from(best)}</p>`
-  +(list[current]===best?'':`<button class="action" onclick="selectStation(${list.indexOf(best)},true)">${name(best)} anzeigen →</button>`);
+  <p>${ct(best)} billiger als ${name(near)}, nur ${de(km(best),1)} km Umweg. ${from(best)}</p>`+link(best);
  }else{
   html=`<div class="verdict bad"><i>✕</i><div><b>Nein, tank bei ${name(near)}</b><small>${de(near.dist,1)} km entfernt</small></div></div>
-  <p>${name(cheap)} ist ${ct(cheap)} billiger, aber wenn du ${tank}, kostet der Umweg (${de(km(cheap),1)} km) mehr, als du sparst. ${from(cheap)}</p>`;
+  <p>${name(cheap)} ist ${ct(cheap)} billiger, aber wenn du ${tank}, kostet der Umweg (${de(km(cheap),1)} km) mehr, als du sparst. ${from(cheap)}</p>`+(list.includes(near)?'':link(near));
  }
  $('trip').innerHTML=html+`<small class="hint">Hin und zurück ${where}, Straßen-km geschätzt · Mokka 7,0 L/100 km</small>`;
 }
@@ -137,8 +148,7 @@ function showHistory(){
  points.forEach(([t,p])=>{const i=blockOf(t);if(i>=0){sums[i][0]+=p;sums[i][1]++}});
  const blocks=BLOCKS.map((b,i)=>sums[i][1]>1?[...b,sums[i][0]/sums[i][1]]:null).filter(Boolean);
  const best=blocks.length>2?blocks.reduce((a,b)=>b[4]<a[4]?b:a):null;
- const tip=best?`Meist am günstigsten <b>${best[0].toLowerCase()} (${best[1]})</b>.`
-  :'Laut ADAC meist <b>kurz vor 12 Uhr</b> – um 12 Uhr dürfen Tankstellen die Preise erhöhen.';
+ const tip=best?`Meist am günstigsten <b>${best[0].toLowerCase()} (${best[1]})</b>.`:'';
  let light,facts,say,scale='';
  if(own){
   const lo=day.reduce((a,b)=>b[1]<a[1]?b:a),hi=day.reduce((a,b)=>b[1]>a[1]?b:a);
@@ -147,8 +157,12 @@ function showHistory(){
   light=pos<.34?['good','✓','Guter Moment zum Tanken','Der Preis liegt im unteren Bereich der letzten 24 Stunden.']
    :pos<.67?['mid','~','Geht so','Mittleres Niveau der letzten 24 Stunden.']:['bad','!','Lieber warten','Gerade eher teuer im Vergleich zu den letzten 24 Stunden.'];
   facts=`<li>Jetzt<b>${de(price,3)} €</b></li><li>Günstigster (24 h)<b>${de(lo[1],3)} € · ${clock(lo[0])}</b></li><li>Teuerster (24 h)<b>${de(hi[1],3)} € · ${clock(hi[0])}</b></li>`;
+  if(hi[1]-lo[1]<.0005){
+   light=['mid','~','Preis unverändert','Der Preis hat sich in unseren Messungen der letzten 24 Stunden nicht bewegt.'];
+   facts=`<li>Jetzt<b>${de(price,3)} €</b></li>`;
+  }
   const yesterday=new Date(lo[0]).toDateString()!==new Date().toDateString();
-  say=(Math.abs(diff)<.0005?'Das ist <em>genau der Schnitt</em> der letzten 24 Stunden.':'Das ist <em class="'+(diff<0?'good':'bad')+'">'+ct(diff)+' '+(diff<0?'günstiger':'teurer')+'</em> als der Schnitt der letzten 24 Stunden.')
+  say=hi[1]-lo[1]<.0005?'Ob Warten sich lohnt, lässt sich daraus nicht ablesen.':(Math.abs(diff)<.0005?'Das ist <em>genau der Schnitt</em> der letzten 24 Stunden.':'Das ist <em class="'+(diff<0?'good':'bad')+'">'+ct(diff)+' '+(diff<0?'günstiger':'teurer')+'</em> als der Schnitt der letzten 24 Stunden.')
    +` Am günstigsten war es ${yesterday?'gestern':'heute'} um <strong>${clock(lo[0])} Uhr</strong>.`;
  }else{
   const diff=price-ndsAvg,low=nds.reduce((a,b)=>b.e10<a.e10?b:a);
@@ -158,7 +172,7 @@ function showHistory(){
   say=(Math.abs(diff)<.0005?'Das ist <em>genau der Schnitt</em>':'Das ist <em class="'+(diff<0?'good':'bad')+'">'+ct(diff)+' '+(diff<0?'günstiger':'teurer')+'</em> als der Schnitt')+` in ${escapeHtml(region.name)} der letzten 7 Tage.`;
  }
  let html=title+`<div class="hist-card"><div class="light"><i class="${light[0]}">${light[1]}</i><div><b>${light[2]}</b><small>${light[3]}</small></div></div>${scale}<ul class="facts">${facts}</ul></div>`
-  +`<div class="hist-card"><p class="say">Gerade kostet E10 <strong>${de(price,3)} €</strong>. ${say}</p><div class="tip"><span>Tipp</span> ${tip}</div></div>`;
+  +`<div class="hist-card"><p class="say">Gerade kostet E10 <strong>${de(price,3)} €</strong>. ${say}</p>${tip&&`<div class="tip"><span>Tipp</span> ${tip}</div>`}</div>`;
  if(blocks.length>2){
   const bmin=Math.min(...blocks.map(b=>b[4])),bmax=Math.max(...blocks.map(b=>b[4]));
   html+='<section class="periods"><h3>Wann tanken?</h3><div class="hist-card">'+blocks.map(([n,r,,,p])=>{
@@ -181,8 +195,10 @@ function showHistory(){
  if(nds.length&&(!own||rows.some(r=>r[4])))html+='<small class="credit">Ø '+escapeHtml(region.name)+': <a href="https://derspritfuchs.de/open-data" target="_blank" rel="noopener">SpritFuchs</a> / Tankerkönig, CC BY-NC-SA 4.0. Wird durch eigene Messungen ersetzt.</small>';
  $('trend').innerHTML=html;
 }
+// Clean readings stored before the price check existed.
+lsJsonSet('t_history',plausibleSamples(lsJson('t_history',[])));
 fetch('./prices.json').then(r=>r.json()).then(data=>{
- if(Array.isArray(data.samples))archive=data.samples;
+ if(Array.isArray(data.samples))archive=plausibleSamples(data.samples);
  if(Array.isArray(data.state?.days))region={name:data.state.name||'Region',days:data.state.days};
  showHistory();
 }).catch(()=>{});
