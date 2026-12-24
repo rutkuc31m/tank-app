@@ -23,7 +23,23 @@ def clean_quotes(quotes):
     ok = price_check(quotes.values())
     return {k: p for k, p in quotes.items() if ok(p)}
 
+def load_history():
+    """Read prices.json. A damaged file stops the job, so a week of history is never overwritten."""
+    try:
+        with open('prices.json', encoding='utf-8') as f:
+            result = json.load(f)
+    except FileNotFoundError:
+        print("prices.json fehlt, neue Historie beginnt")
+        return {'region': 'Hannover', 'days': [], 'samples': []}
+    except ValueError as e:
+        raise SystemExit(f"prices.json ist beschädigt, nichts geschrieben: {e}")
+    if not (isinstance(result, dict) and isinstance(result.get('days'), list)
+            and isinstance(result.get('samples'), list)):
+        raise SystemExit("prices.json hat ein unerwartetes Format, nichts geschrieben")
+    return result
+
 def main():
+    result = load_history()
     url = (f"https://creativecommons.tankerkoenig.de/json/list.php"
            f"?lat={LAT}&lng={LNG}&rad={RAD}&sort=dist&type=all&apikey={API_KEY}")
     data = requests.get(url, timeout=30).json()
@@ -41,12 +57,6 @@ def main():
         raise Exception("Keine E10-Preise gefunden")
 
     today_str = date.today().isoformat()
-
-    try:
-        with open('prices.json') as f:
-            result = json.load(f)
-    except Exception:
-        result = {'region': 'Hannover', 'days': []}
 
     current_min = round(min(open_e10 if open_e10 else all_e10), 3)
     current_max = round(max(all_e10), 3)
@@ -86,8 +96,10 @@ def main():
         # Keep the one-off Niedersachsen baseline until own samples replace it.
         **({'state': result['state']} if result.get('state') else {}),
     }
-    with open('prices.json', 'w') as f:
+    # Replace in one step, so an aborted run cannot leave half a file.
+    with open('prices.json.tmp', 'w', encoding='utf-8') as f:
         json.dump(out, f, indent=2)
+    os.replace('prices.json.tmp', 'prices.json')
 
     e = days[-1]
     print(f"OK: {e['date']} · min={e['e10_min']} · max={e['e10_max']}")

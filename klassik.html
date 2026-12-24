@@ -99,6 +99,7 @@
     }
     .icon-btn:hover { color: var(--cream); }
     .icon-btn:active { transform: scale(.92); }
+    .icon-btn:disabled { cursor: default; opacity: .6; }
     .icon-btn .ring { position: absolute; inset: 0; transform: rotate(-90deg); }
     .ring circle { fill: none; stroke-width: 2.2; }
     .ring .ring-bg { stroke: var(--line); }
@@ -507,16 +508,15 @@ function priceColor(t) {
 }
 
 /* ── State ───────────────────────────────────────── */
-const cached = lsJson(LS.cache, null);
 let st = {
   key:        lsGet(LS.key),
   radius:     parseInt(lsGet(LS.radius, '10')) || 10,
-  useGps:     lsGet(LS.gps) === '1',
+  useGps:     lsGet(LS.gps) !== '0', // same default as index.html
   gpsPos:     null,
   ipLoc:      lsJson(LS.loc, null),
   locSearch:  { query: '', results: [], timer: null },
-  stations:   cached?.stations || [],
-  updated:    cached?.ts ? new Date(cached.ts) : null,
+  stations:   [],
+  updated:    null,
   prevPrices: {},
   euros:      parseInt(lsGet('t_euros', '20')) || 20,
   loading:    false,
@@ -526,7 +526,7 @@ let st = {
 
 /* ── Sort + Cheapest ─────────────────────────────── */
 function sortedStations() {
-  return [...st.stations].sort((a, b) => {
+  return st.stations.filter(s => s.dist != null && s.dist <= st.radius).sort((a, b) => {
     const pa = num(a[FUEL]) || 9999, pb = num(b[FUEL]) || 9999;
     return pa !== pb ? pa - pb : (a.dist || 0) - (b.dist || 0);
   }).slice(0, 12);
@@ -562,50 +562,140 @@ async function getPos() {
   }
   return (await getIpLoc()) || FALLBACK;
 }
-function toggleGps() { st.useGps = !st.useGps; st.gpsPos = null; lsSet(LS.gps, st.useGps ? '1' : '0'); load(); }
+function toggleGps() { st.useGps = !st.useGps; st.gpsPos = null; lsSet(LS.gps, st.useGps ? '1' : '0'); load(true); }
 
 /* ── Load ────────────────────────────────────────── */
-async function load() {
-  if (!st.key) return;
+// Only these texts reach the screen; browser and parser errors are technical English.
+function userError(text) { return Object.assign(new Error(text), { forUser: true }); }
+function errorText(e) { return e?.forUser ? e.message : navigator.onLine ? 'Tankerkönig ist nicht verfügbar.' : 'Offline'; }
+// Prices and distances feed toFixed() and sorting, so accept numbers only.
+function readStations(data) {
+  if (!Array.isArray(data.stations)) throw userError('Tankerkönig ist nicht verfügbar.');
+  return data.stations.filter(s => s && typeof s === 'object')
+    .map(s => ({ ...s, [FUEL]: Number.isFinite(s[FUEL]) ? s[FUEL] : null, dist: Number.isFinite(s.dist) ? s.dist : null }));
+}
+// Request limit and price cache are shared with index.html (same localStorage keys and format).
+// Keep cooldown(), requestFuel(), the area key and the 10 km query in sync with it.
+const MAX_RADIUS = Math.max(...RADII);
+const FUEL_INTERVAL = 60000;
+const FUEL_SLOT = 't_fuel_next';
+let loadVersion = 0, nextRequest = 0, pendingTimer, waiting = false, area = '';
+function cooldown() {
+  const remaining = Math.max(nextRequest, Number(lsGet(FUEL_SLOT)) || 0) - Date.now();
+  return remaining > 0 && remaining <= FUEL_INTERVAL ? remaining : 0;
+}
+// Reserve only at dispatch. A failed request also consumes the minute.
+function requestFuel(url, version) {
+  const send = () => {
+    if (version !== loadVersion || cooldown()) return null;
+    nextRequest = Date.now() + FUEL_INTERVAL;
+    lsSet(FUEL_SLOT, nextRequest);
+    // Release the cross-tab lock immediately after starting the request.
+    return { response: fetch(url, { signal: AbortSignal.timeout(15000) }) };
+  };
+  return navigator.locks ? navigator.locks.request(FUEL_SLOT, send) : send();
+}
+function useSaved(saved) {
+  st.stations = readStations(saved);
+  st.updated  = new Date(saved.ts);
+}
+function bindArea(pos) {
+  const key = [st.useGps ? 'gps' : 'city', Number(pos.lat).toFixed(3), Number(pos.lng).toFixed(3), MAX_RADIUS].join('/');
+  if (area === key) return;
+  area = key;
+  st.stations = []; st.updated = null; st.prevPrices = {};
+  const saved = lsJson(LS.cache, null);
+  if (saved?.area === key && Array.isArray(saved.stations)) useSaved(saved);
+}
+async function load(locationChanged = false) {
+  if (!st.key || (st.loading && !locationChanged)) return;
+  clearTimeout(pendingTimer);
+  waiting = false;
+  const version = ++loadVersion;
+  st.lastRequest = Date.now();
+  if (locationChanged) { area = ''; st.stations = []; st.updated = null; st.prevPrices = {}; }
   st.loading = true; st.error = null;
   render();
   try {
     const pos  = await getPos();
-    const url  = `https://creativecommons.tankerkoenig.de/json/list.php?lat=${pos.lat}&lng=${pos.lng}&rad=${st.radius}&sort=dist&type=all&apikey=${st.key}`;
-    const data = await fetch(url).then(r => r.json());
-    if (!data.ok) {
-      // Let the user retry a rejected key without exposing the saved value.
-      if (/api[ -]?key|schlüssel/i.test(data.message) && /invalid|ungültig|falsch|incorrect|not valid|nicht gültig/i.test(data.message)) {
-        st.key = '';
-        throw new Error('API-Key ungültig. Bitte erneut eingeben.');
-      }
-      throw new Error(data.message || 'API-Fehler');
+    if (version !== loadVersion) return;
+    bindArea(pos);
+    render();
+    const url  = `https://creativecommons.tankerkoenig.de/json/list.php?lat=${pos.lat}&lng=${pos.lng}&rad=${MAX_RADIUS}&sort=dist&type=all&apikey=${encodeURIComponent(st.key)}`;
+    const request = await requestFuel(url, version);
+    if (version !== loadVersion) return;
+    if (!request) {
+      waiting = !st.updated || Date.now() - st.updated.getTime() >= FUEL_INTERVAL || !!st.pendingKey;
+      if (waiting) pendingTimer = setTimeout(() => { if (version === loadVersion) load(); }, cooldown());
+      st.loading = false;
+      render();
+      return;
     }
+    const data = await (await request.response).json();
+    if (version !== loadVersion) return;
+    if (!data?.ok) {
+      // Let the user retry a rejected key without exposing the saved value.
+      if (/api[ -]?key|schlüssel/i.test(data?.message) && /invalid|ungültig|falsch|incorrect|not valid|nicht gültig/i.test(data?.message)) {
+        st.key = '';
+        throw userError('API-Key ungültig. Bitte erneut eingeben.');
+      }
+      throw userError('Tankerkönig ist nicht verfügbar.');
+    }
+    const stations = readStations(data);
     const prev = {};
     st.stations.forEach(s => { if (num(s[FUEL])) prev[s.id] = s[FUEL]; });
     st.prevPrices = prev;
     if (st.pendingKey) { lsSet(LS.key, st.key); st.pendingKey = false; }
-    st.stations = data.stations || [];
+    st.stations = stations;
     st.updated  = new Date();
-    lsJsonSet(LS.cache, { stations: st.stations, ts: st.updated.toISOString() });
-  } catch(e) { st.error = e.message; }
+    lsJsonSet(LS.cache, { area, stations: st.stations, ts: st.updated.toISOString() });
+  } catch(e) { if (version !== loadVersion) return; st.error = errorText(e); }
   st.loading = false;
   render();
 }
+// Another tab may have fetched the prices this one is waiting for.
+window.addEventListener('storage', e => {
+  if (e.key !== LS.cache || !waiting || st.pendingKey) return;
+  const saved = lsJson(LS.cache, null);
+  if (saved?.area !== area || !Array.isArray(saved.stations) || Date.parse(saved.ts) <= Number(st.updated)) return;
+  clearTimeout(pendingTimer);
+  waiting = false;
+  useSaved(saved);
+  render();
+});
+function updateCountdown() {
+  const seconds = Math.ceil(cooldown() / 1000), btn = document.getElementById('rbtn'), t = document.getElementById('upd-t');
+  if (btn) {
+    btn.disabled = !!seconds || st.loading;
+    btn.title = seconds ? `Aktualisieren in ${seconds} Sekunden` : 'Jetzt aktualisieren';
+    btn.setAttribute('aria-label', btn.title);
+  }
+  if (t && waiting) t.textContent = `Neue Preise in ${seconds} s`;
+}
+setInterval(() => { if (!document.hidden) updateCountdown(); }, 1000);
 
 /* ── City Search ─────────────────────────────────── */
+// Municipality, district and state, without repeating the name: "Wagenfeld, Landkreis Diepholz, Niedersachsen".
+function cityArea(c) {
+  const parts = [];
+  for (const p of [c.admin4, c.admin3, c.admin1])
+    if (p && p !== c.name && !parts.some(x => p.includes(x))) parts.push(p);
+  return parts.join(', ');
+}
 async function searchCities(q) {
   if (q.length < 2) { st.locSearch.results = []; renderLocResults(); return; }
   try {
-    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=20&language=de`).then(r => r.json());
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=100&language=de`).then(r => r.json());
+    if (st.locSearch.query !== q) return;
+    // Many towns share a name; drop only entries that would look identical in the list.
     const seen = new Set();
     st.locSearch.results = (r.results || []).filter(c => {
       if (c.country_code !== 'DE') return false;
-      const key = c.name.toLowerCase();
+      const key = (c.name + '|' + cityArea(c)).toLowerCase();
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
-    });
+    }).slice(0, 20);
   } catch { st.locSearch.results = []; }
   renderLocResults();
 }
@@ -615,7 +705,7 @@ function renderLocResults() {
   el.innerHTML = st.locSearch.results.map((c, i) => `
     <div class="loc-result" onclick="selectCity(${i})">
       <div>${escapeHtml(c.name)}</div>
-      <div class="loc-result-sub">${escapeHtml([c.admin1, c.country].filter(Boolean).join(', '))}</div>
+      <div class="loc-result-sub">${escapeHtml(cityArea(c))}</div>
     </div>`).join('');
 }
 function selectCity(i) {
@@ -625,7 +715,7 @@ function selectCity(i) {
   st.useGps = false; lsSet(LS.gps, '0');
   lsJsonSet(LS.loc, st.ipLoc);
   st.locSearch = { query: '', results: [], timer: null };
-  load();
+  load(true);
 }
 
 /* ── Icons ───────────────────────────────────────── */
@@ -642,8 +732,12 @@ const ICON = {
 
 /* ── Render ──────────────────────────────────────── */
 function render() {
+  const typing = document.activeElement?.id === 'loc-inp';
   document.getElementById('app').innerHTML = st.key ? renderMain() : renderSetup();
   attach();
+  updateCountdown();
+  // A refresh must not interrupt the city search.
+  if (typing) { document.getElementById('loc-inp')?.focus({ preventScroll: true }); renderLocResults(); }
   requestAnimationFrame(() => requestAnimationFrame(animateIn));
 }
 
@@ -922,12 +1016,13 @@ function renderMain() {
   const minPrice = cheapestOf(all);
   const ps = all.map(s => num(s[FUEL])).filter(Boolean);
   const avg = ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : null;
-  const city = st.useGps ? 'GPS-Standort' : (st.ipLoc?.city || FALLBACK.city);
+  const city = st.useGps && st.gpsPos ? 'GPS-Standort' : (st.ipLoc?.city || FALLBACK.city);
   const top = all.find(s => s.isOpen && num(s[FUEL]) === minPrice) || all[0];
   const elapsed = st.updated ? Math.min(Date.now() - st.updated.getTime(), REFRESH_MS) : 0;
 
   let hero;
-  if (st.loading && !st.stations.length) hero = `<div class="skel"></div>`;
+  if ((st.loading || waiting) && !st.stations.length) hero = `<div class="skel"></div>`;
+  else if (st.error && !st.updated) hero = '';
   else if (!top) hero = `<div class="notice empty">Im Umkreis von ${st.radius} km gibt es gerade keine Station mit E10-Preis. Vergrößere den Radius oder wähle unten eine andere Stadt.</div>`;
   else hero = renderHero(top, minPrice, avg, all.indexOf(top));
 
@@ -953,7 +1048,7 @@ function renderMain() {
     <span class="upd${st.error ? ' err' : ''}" id="upd"><span class="live-dot"></span><span id="upd-t">${updText}</span></span>
   </div>
   <main class="page">
-    ${st.error ? `<div class="notice err">Die Preise konnten nicht geladen werden (${escapeHtml(st.error)}). Prüf deine Verbindung und tipp oben auf Aktualisieren.</div>` : ''}
+    ${st.error ? `<div class="notice err">Die Preise konnten nicht geladen werden: ${escapeHtml(st.error.replace(/\.$/, ''))}. Prüf deine Verbindung und tipp nach einer Minute oben auf Aktualisieren.</div>` : ''}
     ${hero}
     ${renderCalc(minPrice)}
     ${renderLocation()}
@@ -998,7 +1093,7 @@ function attach() {
     el.onclick = () => {
       st.radius = parseInt(el.dataset.rad); lsSet(LS.radius, st.radius);
       el.parentElement.style.setProperty('--i', RADII.indexOf(st.radius));
-      setTimeout(load, 180);
+      setTimeout(render, 180); // the 10 km result is filtered locally
     };
   });
   const range = document.getElementById('euro-range');
@@ -1031,7 +1126,7 @@ const ptr_txt  = document.getElementById('ptr-text');
 let ptr_startY = 0, ptr_pulling = false;
 document.addEventListener('touchstart', e => { ptr_startY = window.scrollY < 5 ? e.touches[0].clientY : 0; }, { passive: true });
 document.addEventListener('touchmove', e => {
-  if (!ptr_startY || st.loading) return;
+  if (!ptr_startY || st.loading || cooldown()) return;
   const dy = e.touches[0].clientY - ptr_startY;
   if (dy > 4) { ptr_pulling = true; const h = Math.min(dy * 0.75, 56); ptr_el.style.height = h + 'px'; ptr_txt.textContent = h >= 30 ? 'Loslassen' : 'Ziehen'; }
 }, { passive: true });
@@ -1044,9 +1139,9 @@ document.addEventListener('touchend', () => {
 /* ── Live clock, auto-refresh & boot ─────────────── */
 setInterval(() => {
   const t = document.getElementById('upd-t');
-  if (t && !st.loading && !st.error) t.textContent = ago(st.updated);
+  if (t && !st.loading && !st.error && !waiting) t.textContent = ago(st.updated);
 }, 30 * 1000);
-setInterval(() => { if (st.key && !st.loading) load(); }, REFRESH_MS);
+setInterval(() => { if (!document.hidden && st.key && !st.loading && Date.now() - (st.lastRequest || 0) >= REFRESH_MS) load(); }, 5000);
 if (st.key) load(); else render();
 </script>
 </body>
