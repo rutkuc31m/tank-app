@@ -8,11 +8,16 @@ description: tank-app'i yerelde açıp ana akışları mobil ve masaüstünde de
 ## 1. Başlat
 `git status` ile kullanıcının taslaklarını gör, onlara dokunma. Sonra depo kökünde, arka planda:
 
+Mac:
+```
+python3 -m http.server 5187 --bind 127.0.0.1
+```
+Windows:
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/verify/serve.ps1
 ```
 
-http://localhost:5187/ adresini **gizli/temiz profilde** aç. `file://` ile açma: `prices.json` ve service worker çalışmaz. Port doluysa `-Port 5188`.
+http://localhost:5187/ adresini **gizli/temiz profilde** aç. `file://` ile açma: `prices.json` ve service worker çalışmaz. Port doluysa 5188 kullan (Windows'ta `-Port 5188`). Mac ekranında pencere açma: Playwright ile headless Chromium kullan (`python3 -m playwright`).
 
 Anahtar: Tankerkönig'in demo anahtarı, https://creativecommons.tankerkoenig.de/ sayfasındaki örnek çağrılarda. Dosyaya yazma. Deneme fiyatı döndürür, gerçek fiyat diye raporlama.
 
@@ -35,10 +40,11 @@ Ana ekran, iki sütunlu liste ve kartlara bak. İki genişlikte de `document.doc
 
 ## 4. Diğer
 - Konsol: çevrimiçi akışta hata 0 olmalı.
-- `klassik.html` açılır. Ana sayfanın fiyat önbelleğini değiştirir; en sona bırak.
+- `klassik.html`: ana sayfadan hemen sonra açınca yeni fiyat isteği atmaz, aynı fiyatları önbellekten gösterir. 3/5/10 km istek atmaz. Geri dönünce ana sayfa da önbellekten açılır.
+- Bozuk yanıt (HTML, `null`, `stations` yok, 503, zaman aşımı): iki sayfada da Almanca kısa hata çıkar, eski fiyatlar kalır. Gerçek servisle değil, sahte yanıtla dene.
 - Çevrimdışı: fiyatlar yüklüyken sunucuyu kapat, sayfayı yenile; sayfa yine açılmalı. `prices.json` hatası bu adımda beklenir.
 - Telefon dokunuşları (kaydırma, aşağı çekip yenileme), gerçek GPS ve iPhone kurulumu burada denenmez; raporda söyle.
 - `fetch_prices.py` için Python gerekir ve gerçek anahtar ister; yerelde yoksa sahte API yanıtıyla tarayıcıda (Pyodide) çalıştır veya denemediğini söyle.
 
 ## 5. Bitir
-Açtığın sekmeyi kapat. Sunucuyu kapat: `curl http://localhost:5187/__stop`. `git diff` oku. Neyi denediğini, neyi deneyemediğini yaz.
+Açtığın sekmeyi kapat. Sunucuyu kapat: Mac'te başlattığın süreci sonlandır (`lsof -ti tcp:5187 -sTCP:LISTEN` ile kontrol et), Windows'ta `curl http://localhost:5187/__stop`. `git diff` oku. Neyi denediğini, neyi deneyemediğini yaz.

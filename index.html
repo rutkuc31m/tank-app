@@ -235,6 +235,15 @@ function requestFuel(url,version){
   };
   return navigator.locks ? navigator.locks.request(FUEL_SLOT,send) : send();
 }
+// Only these texts reach the screen; browser and parser errors are technical English.
+function userError(text) { return Object.assign(new Error(text), { forUser: true }); }
+function errorText(e) { return e?.forUser ? e.message : navigator.onLine ? 'Tankerkönig ist nicht verfügbar.' : 'Offline'; }
+// Prices and distances feed toFixed() and sorting, so accept numbers only.
+function readStations(data) {
+  if (!Array.isArray(data.stations)) throw userError('Tankerkönig ist nicht verfügbar.');
+  return data.stations.filter(s => s && typeof s === 'object')
+    .map(s => ({ ...s, [FUEL]: Number.isFinite(s[FUEL]) ? s[FUEL] : null, dist: Number.isFinite(s.dist) ? s.dist : null }));
+}
 async function load(locationChanged=false) {
   if(!st.key || (st.loading&&!locationChanged))return;
   clearTimeout(pendingTimer);
@@ -264,41 +273,50 @@ async function load(locationChanged=false) {
     if(!request)return;
     const data=await (await request.response).json();
     if(version!==loadVersion)return;
-    if (!data.ok) {
+    if (!data?.ok) {
       // Let the user retry a rejected key without exposing the saved value.
-      if (/api[ -]?key|schlüssel/i.test(data.message) && /invalid|ungültig|falsch|incorrect|not valid|nicht gültig/i.test(data.message)) {
+      if (/api[ -]?key|schlüssel/i.test(data?.message) && /invalid|ungültig|falsch|incorrect|not valid|nicht gültig/i.test(data?.message)) {
         st.key = '';
-        throw new Error('API-Key ungültig. Bitte erneut eingeben.');
+        throw userError('API-Key ungültig. Bitte erneut eingeben.');
       }
-      throw new Error('Tankerkönig ist nicht verfügbar.');
+      throw userError('Tankerkönig ist nicht verfügbar.');
     }
+    const stations = readStations(data);
     const prev = {};
     st.stations.forEach(s => { if (num(s[FUEL])) prev[s.id] = s[FUEL]; });
     st.prevPrices = prev;
     if (st.pendingKey) { lsSet(LS.key, st.key); st.pendingKey = false; }
-    st.stations = plausibleStations(data.stations || []);
+    st.stations = plausibleStations(stations);
     st.updated  = new Date();
     lsJsonSet(LS.cache, { area,stations: st.stations, ts: st.updated.toISOString() });
     recordHistory();
-  } catch(e) { if(version!==loadVersion)return; st.error = e.message; }
+  } catch(e) { if(version!==loadVersion)return; st.error = errorText(e); }
   st.loading = false;
   render();
 }
 
 /* ── City Search ─────────────────────────────────── */
+// Municipality, district and state, without repeating the name: "Wagenfeld, Landkreis Diepholz, Niedersachsen".
+function cityArea(c) {
+  const parts = [];
+  for (const p of [c.admin4, c.admin3, c.admin1])
+    if (p && p !== c.name && !parts.some(x => p.includes(x))) parts.push(p);
+  return parts.join(', ');
+}
 async function searchCities(q) {
   if (q.length < 2) { st.locSearch.results = []; renderLocResults(); return; }
   try {
-    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=20&language=de`).then(r => r.json());
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=100&language=de`).then(r => r.json());
     if ($('loc-inp')?.value.trim()!==q || document.activeElement!==$('loc-inp')) return;
+    // Many towns share a name; drop only entries that would look identical in the list.
     const seen = new Set();
     st.locSearch.results = (r.results || []).filter(c => {
       if (c.country_code !== 'DE') return false;
-      const key = c.name.toLowerCase();
+      const key = (c.name + '|' + cityArea(c)).toLowerCase();
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
-    });
+    }).slice(0, 20);
   } catch { st.locSearch.results = []; }
   renderLocResults();
 }
@@ -308,7 +326,7 @@ function renderLocResults() {
   el.innerHTML = st.locSearch.results.map((c, i) => `
     <button class="loc-result" onclick="selectCity(${i})">
       <div>${escapeHtml(c.name)}</div>
-      <div class="loc-result-sub">${escapeHtml([c.admin1, c.country].filter(Boolean).join(', '))}</div>
+      <div class="loc-result-sub">${escapeHtml(cityArea(c))}</div>
     </button>`).join('');
 }
 function selectCity(i) {

@@ -24,7 +24,7 @@
 
 ## Veri
 - Canlı fiyat: Tankerkönig. Hava: Open-Meteo.
-- Geçmiş: tarayıcıdaki kendi ölçümleri + `prices.json` (Hannover, 7 gün). İş saatlik ayarlı ama GitHub gecikmeleri yüzünden Aralık 2026'da günde yaklaşık 3-5 kez çalıştı.
+- Geçmiş: tarayıcıdaki kendi ölçümleri + `prices.json` (Hannover, 7 gün). İş saatlik ayarlı ama GitHub gecikmeleri yüzünden 15-23 Aralık 2026'da günde 1-5 kez çalıştı (33 çalışma, ortalama 3,7). `prices.json` bozuksa iş durur, geçmişin üstüne yazmaz.
 - `prices.json` içindeki Niedersachsen ortalaması 5-11 Aralık 2026 tarihli tek seferlik başlangıç verisidir; 7 günden eski olduğu için artık gösterilmez.
 
 ## Kapsam dışı (tahmin)
