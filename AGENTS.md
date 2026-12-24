@@ -10,7 +10,7 @@ E10 fiyat karşılaştırma sayfası (tank.rutkuc.com). Derleme adımı, paket v
 - `touring.css` temel düzen, `eclipse.css` onun üstüne güncel görünüm.
 - `offline.js`: service worker. CSS/JS adresindeki `?v=` değişirse buradaki `files` listesini de değiştir.
 - `klassik.html`: eski, kendi kendine yeten görünüm. Ana sayfayla aynı `t_*` localStorage anahtarlarını, 60 sn istek sınırını ve fiyat önbelleğini kullanır: `cooldown`, `requestFuel`, alan anahtarı (`bindArea`), `readStations`, `errorText` ve `cityArea` iki sayfada uyumlu kalmalı.
-- `fetch_prices.py` + `.github/workflows/daily_prices.yml`: Hannover fiyatlarını `prices.json`'a yazar.
+- `fetch_prices.py` + `.github/workflows/daily_prices.yml`: Hannover fiyatlarını `prices.json`'a yazar. Mac mini saatte bir tetikler, workflow'daki zamanlama yedektir.
 - Fiyat hata süzgeci iki yerde aynı olmalı: `priceLimits()` (`index.html`) ve `price_check()` (`fetch_prices.py`).
 - `night.js`, `night.css`, `nb3.css`, `nb3/`: önceki tasarımlardan kalma; güncel sayfalar yüklemiyor.
 - Takip edilmeyen `tank-*.html`, `grand-tour*`, `mokka-2025.html`, `verlauf-ideen.html` vb. kullanıcının taslaklarıdır. Dokunma, silme, commit'e katma.
