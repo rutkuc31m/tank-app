@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="Tank">
   <link rel="preload" href="typefaces/barlow-semi-condensed.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="touring.css?v=eclipse">
-  <link rel="stylesheet" href="eclipse.css?v=2">
+  <link rel="stylesheet" href="eclipse.css?v=3">
 </head>
 <body>
 <div id="ptr"><span id="ptr-text">Ziehen</span></div>
@@ -39,7 +39,7 @@
  <div class="hud">
   <div id="info" aria-live="polite"></div>
   <div id="onboard"></div>
-  <div id="saving"></div>
+  <div id="saving" hidden></div>
  </div>
  <div class="switch">
   <button aria-label="Vorige Station" onclick="selectStation(current-1)">←</button>
@@ -51,7 +51,7 @@
 <section id="stations">
  <div class="title"><h2>Stationen</h2><span id="status" role="status"></span><div class="tabs" id="tabs"></div></div>
  <div class="tools"><button id="onlyFav" aria-pressed="false">☆ Favoriten</button><label>Route <select id="maps" aria-label="Karten-App"><option value="apple">Apple Karten</option><option value="google">Google Maps</option></select></label></div>
- <div class="rows" id="rows"></div><p id="noFav" hidden>Hier gibt es noch keine Favoriten. Tippe auf den Stern einer Station.</p>
+ <div class="rows" id="rows"></div><button id="mehr" type="button" aria-expanded="false" hidden></button><p id="noFav" hidden>Hier gibt es noch keine Favoriten. Tippe auf den Stern einer Station.</p>
 </section>
 <section id="calc">
 <div class="range">
@@ -83,7 +83,6 @@
  <h2>Lohnt sich der Umweg?</h2>
  <div id="trip"></div>
 </section>
-<section id="spread"></section>
 <section id="history" hidden>
  <div class="card-head"><h2>Preisverlauf</h2></div>
  <div id="trend"></div>
@@ -573,44 +572,15 @@ function priceColor(t) {
   return `rgb(${c.join(',')})`;
 }
 
-function renderSpread(list) {
-  const priced = list.map((s, i) => ({ s, i, p: num(s[FUEL]) })).filter(x => x.p);
-  if (priced.length < 2) return '';
-  const ps = priced.map(x => x.p);
-  const min = Math.min(...ps), max = Math.max(...ps);
-  const span = Math.max(max - min, 0.001);
-  // group stations that charge the same price
-  const groups = [];
-  priced.forEach(x => {
-    const g = groups.find(g => Math.abs(g.p - x.p) < 0.0005);
-    if (g) g.items.push(x); else groups.push({ p: x.p, items: [x] });
-  });
-  groups.sort((a, b) => a.p - b.p);
-  const maxCount = Math.max(...groups.map(g => g.items.length));
-
-  const rowsHtml = groups.map((g, n) => {
-    const c = priceColor((g.p - min) / span);
-    const names = g.items.map(x => x.s.brand || x.s.name || 'Tankstelle');
-    const label = names.length === 1 ? names[0] : `${names.length} Stationen`;
-    const delta = g.p - min < 0.0005 ? 'günstigste' : `+${de((g.p - min) * 100, 1)} ct`;
-    return `
-    <button class="pg-row" style="--c:${c};--w:${(g.items.length / maxCount) * 100}%;--n:${n}" onclick="focusRow(${g.items[0].i})">
-      <span class="pg-price">${de(g.p, 3)}</span>
-      <span class="pg-bar"><i></i><em>${escapeHtml(label)}</em></span>
-      <span class="pg-delta${n === 0 ? ' best' : ''}">${delta}</span>
-    </button>`;
-  }).join('');
-
-  return `
-  <div class="card">
-    <div class="card-head">
-      <h2>Preisspanne</h2>
-      <p>${priced.length} Stationen, ${de((max - min) * 100, 1)} ct Unterschied</p>
-    </div>
-    <div class="pg-list">${rowsHtml}</div>
-    <p class="pg-hint">Je länger der Balken, desto mehr Stationen bieten diesen Preis. Tippen zeigt den ersten Treffer.</p>
-  </div>`;
+let alle=false;
+function kuerzen(){
+ const extra=favOnly?0:Math.max(0,shown.length-5);
+ shown.forEach((s,i)=>$('row-'+i)?.classList.toggle('spaeter',!alle&&!favOnly&&i>4&&s.id!==list[current]?.id&&!favorites.has(s.id)));
+ const zu=document.querySelectorAll('.spaeter').length;
+ $('mehr').hidden=!extra||(!alle&&!zu);$('mehr').setAttribute('aria-expanded',alle);
+ $('mehr').textContent=alle?'Weniger anzeigen':zu+' weitere Stationen';
 }
+$('mehr').onclick=()=>{alle=!alle;kuerzen()};
 function focusRow(i) {
   if(favOnly){favOnly=false;applyFavorites()}
   const el = document.getElementById('row-' + i);
@@ -625,7 +595,7 @@ function stationRow(s,i){
  const diff=valid?(s.e10-list[0].e10)*100:0;
  const fraction=valid?Math.max(.03,diff/Math.max(.1,(list[list.length-1].e10-list[0].e10)*100)):0;
  const label=!s.isOpen?'geschlossen':!valid?'Kein Preis':delta?(delta<0?'↓ ':'↑ ')+de(Math.abs(delta),1)+' ct':diff?'+'+de(diff,1)+' ct':'Bestpreis';
- const address=[s.street,s.houseNumber,s.place].filter(Boolean).join(' ');
+ const ort=(st.ipLoc?.city||'').toLowerCase(),address=[s.street,s.houseNumber,(s.place||'').toLowerCase()===ort?'':s.place].filter(Boolean).join(' ');
  const route=Number.isFinite(s.lat)&&Number.isFinite(s.lng);
  return `<div class="station-line${valid?'':' closed'}" id="row-${i}">
  <button class="star" aria-label="Favorit: ${escapeHtml(s.brand||s.name)}" onclick="toggleFavorite(${i})"></button>
@@ -741,7 +711,6 @@ function render(){
  $('tabs').innerHTML=RADII.map(r=>`<button onclick="radius(${r})" aria-pressed="${r===st.radius}" class="${r===st.radius?'on':''}">${r} km</button>`).join('');
  $('rows').innerHTML=shown.map(stationRow).join('');
  applyFavorites();
- $('spread').innerHTML=renderSpread(list);
  $('calc').hidden=$('extra').hidden=$('history').hidden=!list.length;
  selectStation(Math.max(0,list.findIndex(s=>s.id===old)));
 }
@@ -767,10 +736,12 @@ function selectStation(i,scroll=false){
  $('info').innerHTML=`<div class="pick"><div class="rank${delta?'':' is-best'}">Super E10 <span>${delta?'+'+de(delta,1)+' ct/L':'Bestpreis'}</span></div>
  <div class="price">${p.slice(0,-1)}<sup>${p.slice(-1)}</sup><small>€/L</small></div>
  <h1>${escapeHtml(s.brand||s.name)}</h1><p class="sub">${escapeHtml([s.street,s.houseNumber,s.place].filter(Boolean).join(' '))} <span>· <span class="station-km">${de(s.dist,1)} km</span></span></p>
+ <button id="urteil" type="button" hidden onclick="$('extra').scrollIntoView({behavior:reduce.matches?'instant':'smooth',block:'center'})"></button>
  <a class="route" href="${mapsUrl(s)}" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21.8 2.2 14 22l-3.1-8.9L2 10Z"/></svg>Route starten</a></div>`;
  $('info').dataset.price=p;
  if(prior&&prior!==p&&!reduce.matches)rollPrice(prior,p);
  showHistory();
+ kuerzen();
  document.querySelectorAll('.row').forEach((el,j)=>el.setAttribute('aria-pressed',j===current));
  if(scroll)world.scrollIntoView({block:'nearest',behavior:reduce.matches?'instant':'smooth'});
  budget(st.euros,false)
@@ -789,7 +760,7 @@ function budget(n,save=true){
  document.querySelectorAll('[data-val]').forEach(b=>b.classList.toggle('on',+b.dataset.val===(cost===limit?0:cost)));
 }
 </script>
-<script src="companion.js?v=2"></script>
+<script src="companion.js?v=3"></script>
 <script>
 /* ── Live clock, auto-refresh & boot ─────────────── */
 setInterval(() => {

@@ -63,6 +63,7 @@ function applyFavorites(){
   star.setAttribute('aria-pressed',fav);star.textContent=fav?'★':'☆';
   row.hidden=favOnly&&!fav;if(!row.hidden)visible++;
  });
+ kuerzen();
  $('noFav').hidden=!favOnly||visible>0;
  $('noFav').textContent=favorites.size?'Keiner deiner Favoriten liegt im gewählten Umkreis.':'Hier gibt es noch keine Favoriten. Tippe auf den Stern einer Station.';
 }
@@ -90,6 +91,7 @@ function updateTrip(litres,euros=spend){
  const near=open.length>1&&open.reduce((a,b)=>b.dist<a.dist?b:a);
  const cheap=near&&open.reduce((a,b)=>b.e10<a.e10||b.e10===a.e10&&b.dist<a.dist?b:a);
  $('extra').hidden=!near||cheap.e10>=near.e10;
+ $('urteil').hidden=true;
  if($('extra').hidden)return;
  const km=s=>Math.max(0,2*(s.dist-near.dist)*ROAD),drive=s=>km(s)*CAR.consumption/100*s.e10;
  const net=s=>litres*(near.e10-s.e10)-drive(s);
@@ -110,6 +112,16 @@ function updateTrip(litres,euros=spend){
  }else{
   html=`<div class="verdict bad"><i>✕</i><div><b>Nein, tank bei ${name(near)}</b><small>${de(near.dist,1)} km entfernt</small></div></div>
   <p>${name(cheap)} ist ${ct(cheap)} billiger, aber wenn du ${tank}, kostet der Umweg (${de(km(cheap),1)} km) mehr, als du sparst. ${from(cheap)}</p>`+(list.includes(near)?'':link(near));
+ }
+ // Verdict for the selected station, right above the route button.
+ const sel=list[current];
+ if(sel&&open.some(s=>s.id===sel.id)){
+  const target=go?best:near,same=sel.id===target.id,mine=net(sel),amount=full?'beim Volltank':'bei '+eur(Math.round(euros*100)/100);
+  $('urteil').className=same?'good':'bad';
+  $('urteil').innerHTML=same?(go?`<b>Umweg lohnt sich</b> Du sparst ${money(mine)} ${amount}`:'<b>Kein Umweg nötig</b> Die nächste Station ist die beste Wahl')
+   :`<b>${go&&mine>=.1?'Es geht noch günstiger':'Umweg lohnt sich nicht'}</b> `+(go||mine<=0?`${name(target)} ist ${de(target.dist,1)} km weg und ${amount} unterm Strich günstiger`:`Du sparst nur ${money(mine)} ${amount}`);
+  $('urteil').hidden=false;
+  if(!same&&$('difference').textContent.startsWith('✓')){$('difference').textContent='Bester Literpreis';$('basis').textContent=go||mine<=0?'Mit Umweg ist '+(target.brand||target.name)+' günstiger':'Der Umweg bringt fast nichts';}
  }
  $('trip').innerHTML=html+`<small class="hint">Hin und zurück ${where}, Straßen-km geschätzt · Mokka 7,0 L/100 km</small>`;
 }
@@ -156,7 +168,7 @@ function showHistory(){
   if(hi[1]>lo[1])scale=`<div class="price-scale" aria-hidden="true" style="--position:${pos*100}%"><span>${de(lo[1],3)}</span><i></i><span>${de(hi[1],3)}</span></div>`;
   light=pos<.34?['good','✓','Guter Moment zum Tanken','Der Preis liegt im unteren Bereich der letzten 24 Stunden.']
    :pos<.67?['mid','~','Geht so','Mittleres Niveau der letzten 24 Stunden.']:['bad','!','Lieber warten','Gerade eher teuer im Vergleich zu den letzten 24 Stunden.'];
-  facts=`<li>Jetzt<b>${de(price,3)} €</b></li><li>Günstigster (24 h)<b>${de(lo[1],3)} € · ${clock(lo[0])}</b></li><li>Teuerster (24 h)<b>${de(hi[1],3)} € · ${clock(hi[0])}</b></li>`;
+  facts=`<li>Günstigster (24 h)<b>${de(lo[1],3)} € · ${clock(lo[0])}</b></li><li>Teuerster (24 h)<b>${de(hi[1],3)} € · ${clock(hi[0])}</b></li>`;
   if(hi[1]-lo[1]<.0005){
    light=['mid','~','Preis unverändert','Der Preis hat sich in unseren Messungen der letzten 24 Stunden nicht bewegt.'];
    facts=`<li>Jetzt<b>${de(price,3)} €</b></li>`;
@@ -171,8 +183,7 @@ function showHistory(){
   facts=`<li>Jetzt hier<b>${de(price,3)} €</b></li><li>Ø ${escapeHtml(region.name)} (7 Tage)<b>${de(ndsAvg,3)} €</b></li><li>Günstigster Tag<b>${weekday(low.date)} · ${de(low.e10,3)} €</b></li>`;
   say=(Math.abs(diff)<.0005?'Das ist <em>genau der Schnitt</em>':'Das ist <em class="'+(diff<0?'good':'bad')+'">'+ct(diff)+' '+(diff<0?'günstiger':'teurer')+'</em> als der Schnitt')+` in ${escapeHtml(region.name)} der letzten 7 Tage.`;
  }
- let html=title+`<div class="hist-card"><div class="light"><i class="${light[0]}">${light[1]}</i><div><b>${light[2]}</b><small>${light[3]}</small></div></div>${scale}<ul class="facts">${facts}</ul></div>`
-  +`<div class="hist-card"><p class="say">Gerade kostet E10 <strong>${de(price,3)} €</strong>. ${say}</p>${tip&&`<div class="tip"><span>Tipp</span> ${tip}</div>`}</div>`;
+ let html=title+`<div class="hist-card"><div class="light"><i class="${light[0]}">${light[1]}</i><div><b>${light[2]}</b><small>${light[3]}</small></div></div>${scale}<ul class="facts">${facts}</ul><p class="say">${say}</p>${tip&&`<p class="tipzeile">${tip}</p>`}</div>`;
  if(blocks.length>2){
   const bmin=Math.min(...blocks.map(b=>b[4])),bmax=Math.max(...blocks.map(b=>b[4]));
   html+='<section class="periods"><h3>Wann tanken?</h3><div class="hist-card">'+blocks.map(([n,r,,,p])=>{
@@ -190,7 +201,7 @@ function showHistory(){
  }
  if(rows.length>1){
   const mixed=rows.some(r=>r[4])&&rows.some(r=>!r[4]),dmin=mixed?null:Math.min(...rows.map(r=>r[2]));
-  html+='<section class="periods"><h3>Preise der Woche</h3><div class="hist-card">'+rows.map(([d,i,p,note,isRegion])=>`<div class="day${p===dmin?' top':''}${isRegion?' region':''}"><span class="${i?'':'today'}">${i?d.toLocaleDateString('de-DE',{weekday:'short'}):'Heute'}</span><small>${d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})} · ${escapeHtml(note)}</small><b>${de(p,3)}</b></div>`).join('')+'</div></section>';
+  html+='<section class="periods"><h3>Preise der Woche</h3><div class="hist-card">'+rows.map(([d,i,p,note,isRegion])=>`<div class="day${p===dmin?' top':''}${isRegion?' region':''}"><span class="${i?'':'today'}">${i?d.toLocaleDateString('de-DE',{weekday:'long'}):'Heute'}</span><small>${d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})} · ${escapeHtml(note)}</small><b>${de(p,3)}</b></div>`).join('')+'</div></section>';
  }
  if(nds.length&&(!own||rows.some(r=>r[4])))html+='<small class="credit">Ø '+escapeHtml(region.name)+': <a href="https://derspritfuchs.de/open-data" target="_blank" rel="noopener">SpritFuchs</a> / Tankerkönig, CC BY-NC-SA 4.0. Wird durch eigene Messungen ersetzt.</small>';
  $('trend').innerHTML=html;
