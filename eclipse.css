@@ -176,8 +176,8 @@ dialog[open],details[open] .picker{animation:appear .24s var(--ease)}
 .tank-beam{background:linear-gradient(to right,#ffe8c9,var(--hot) var(--fill),#ffffff29 var(--fill))}
 #amount::-webkit-slider-thumb{background:radial-gradient(circle at 38% 20%,#fffefa,transparent 45%),conic-gradient(#796650,#fff2e4,#cdb49a,#fff8eb,#967f66,#fff3e0,#796650);border:1px solid #fff3da}
 .presets button:not(.on):hover{background:#ffffff09}
-#extra,#history,#spread:not(:empty){border:0;margin-top:32px;padding-top:27px;background:var(--rule) top/100% 1px no-repeat}
-#history .card-head,#spread .card-head{padding:0 0 16px}
+#extra,#history{border:0;margin-top:32px;padding-top:27px;background:var(--rule) top/100% 1px no-repeat}
+#history .card-head{padding:0 0 16px}
 #extra h2{margin-bottom:16px}
 #trip,.hist-card,.pg-list{padding:clamp(16px,2.4vw,30px)}
 #trip .verdict,.light{background:none;border:none;box-shadow:none;padding:0;gap:14px;margin:0}
@@ -276,9 +276,8 @@ footer a{padding:9px 0}
 }
 @media(max-width:760px){
  #calc{gap:18px 12px}
- #extra,#history,#spread:not(:empty){margin-top:26px;padding-top:22px}
- #history .card-head,#spread .card-head{padding-bottom:14px}
- #spread .card-head{display:grid;gap:5px}
+ #extra,#history{margin-top:26px;padding-top:22px}
+ #history .card-head{padding-bottom:14px}
  #extra h2,.card-head h2{font-size:23px}
  #trip,.hist-card{padding:18px 16px}
  .pg-list{padding:12px;gap:3px}
@@ -305,3 +304,21 @@ footer a{padding:9px 0}
  .forecast time{padding:8px}
  .forecast span{font-size:14px}
 }
+
+/* Verdict above the route, first five stations, one history card */
+.spaeter{display:none!important}
+#mehr{display:block;width:100%;min-height:48px;margin-top:10px;border-radius:999px;border:1px solid #fff2;background:var(--glass);box-shadow:var(--rim);color:#faf7f4;font:600 15px var(--ui)}
+#mehr[hidden],#urteil[hidden]{display:none}
+#urteil{grid-column:1/-1;display:block;width:100%;text-align:left;min-height:44px;padding:10px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--sig) 38%,transparent);background:linear-gradient(#fff1,transparent 60%),color-mix(in srgb,var(--sig) 11%,#141213);box-shadow:inset 0 1px 1px #fff3;color:#efe9e3;font:400 14px/1.4 var(--ui)}
+#urteil b{color:var(--sig);font-weight:600;display:block;font-size:15px}
+#urteil.good{--sig:var(--mint)}#urteil.bad{--sig:#f0bba8}
+#liters,#basis,.tank-level,.dial .tiny,.amount .tiny{color:#ece5de}
+#trip .hint,#trip p{color:#e0d8d0!important}
+#difference{color:#f6dfbf;font-size:19px;line-height:1.2}
+#trend .hist-card{grid-column:1/-1}
+#trend .hist-card:has(.say){display:block}
+#trend .say{border-top:1px solid var(--edge);padding-top:14px;font-size:15px}
+.tipzeile{margin:10px 0 0;color:#ddd5cd;font-size:15px;line-height:1.5}.tipzeile b{color:#fff6e8}
+#trend .day{grid-template-columns:104px minmax(0,1fr) auto}
+.row small,.pg-delta,.forecast small{font-size:13px}
+@media(min-width:900px){#urteil{margin-top:12px}}

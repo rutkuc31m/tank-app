@@ -30,7 +30,7 @@ Anahtar: Tankerkönig'in demo anahtarı, https://creativecommons.tankerkoenig.de
 4. 3/5/10 km sekmeleri, ← →, listeden seçim. Üstteki fiyat ve sayaç birlikte değişir.
 5. Yıldız + "Favoriten" süzgeci; Apple/Google seçimi rota bağlantısını değiştirir (bağlantıyı açma, `href`e bak).
 6. 20/40/60 €/Volltank ve sürgü: tutar, litre, km ve umweg sonucu değişir.
-7. Hava düğmesi: 6 satırlık tahmin, × ile kapanır. "Preisspanne" satırı listedeki istasyona götürür.
+7. Hava düğmesi: 6 satırlık tahmin, × ile kapanır. Rota düğmesinin üstündeki karar satırı Umweg kartına götürür; "weitere Stationen" listeyi açıp kapatır.
 8. Umweg: karttaki en yakın istasyon, `st.stations` içindeki en yakın açık ve fiyatlı istasyonla aynı olmalı.
 9. Yenileme: listede aşağı in, 2. veya sonraki bir istasyonu seç, yenile. Liste, seçim ve kaydırma yeri korunmalı. GPS halini konsolda `st.gpsAt` değerini eskiterek dene.
 10. Preisverlauf: rakamları fiyatla karşılaştır. Yereldeki `prices.json` eskiyse "Es werden noch Preise gesammelt" normaldir; güncel örnek https://tank.rutkuc.com/prices.json.
